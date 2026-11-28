@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   allProjectMediaKeys,
   dereferencedProjectMediaKeys,
+  referencedProjectMediaKey,
 } from "lib/media/projectMediaKeys";
 
 const url = (key: string) =>
@@ -122,5 +123,46 @@ describe("allProjectMediaKeys", () => {
         background: { kind: "gradient", token: "dusk" },
       }),
     ).toEqual([]);
+  });
+});
+
+describe("allProjectMediaKeys with stored uploads", () => {
+  it("includes uploads never saved onto the project, without duplicates", () => {
+    expect(
+      allProjectMediaKeys({
+        image: url(AVATAR),
+        storedKeys: [AVATAR, "runa/org/avatars/unsaved.jpg"],
+      }),
+    ).toEqual([AVATAR, "runa/org/avatars/unsaved.jpg"]);
+  });
+});
+
+describe("referencedProjectMediaKey", () => {
+  it("reads the avatar key from the proxied image url", () => {
+    expect(referencedProjectMediaKey({ image: url(AVATAR) }, "avatar")).toBe(
+      AVATAR,
+    );
+  });
+
+  it("reads the background key from an image background", () => {
+    expect(
+      referencedProjectMediaKey(
+        { background: { kind: "image", assetId: BG } },
+        "background",
+      ),
+    ).toBe(BG);
+  });
+
+  it("is null for an empty slot, a preset, or an external url", () => {
+    expect(referencedProjectMediaKey({}, "avatar")).toBeNull();
+    expect(
+      referencedProjectMediaKey({ image: "https://cdn.test/a.png" }, "avatar"),
+    ).toBeNull();
+    expect(
+      referencedProjectMediaKey(
+        { background: { kind: "gradient", token: "dusk" } },
+        "background",
+      ),
+    ).toBeNull();
   });
 });

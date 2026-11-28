@@ -179,7 +179,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17181",
+    oid: "489027",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -252,7 +252,7 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "16397",
+    oid: "488039",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -430,7 +430,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "17015",
+    oid: "488793",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -541,7 +541,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17192",
+    oid: "489045",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -646,7 +646,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "16405",
+    oid: "488050",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -727,7 +727,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "16689",
+    oid: "488412",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -826,7 +826,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "16567",
+    oid: "488241",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -955,7 +955,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17141",
+    oid: "488963",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1030,7 +1030,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17075",
+    oid: "488876",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1150,7 +1150,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "17058",
+    oid: "488854",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1239,7 +1239,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "16415",
+    oid: "488063",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1417,7 +1417,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "16425",
+    oid: "488076",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1508,7 +1508,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "16606",
+    oid: "488306",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1599,7 +1599,7 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "16878",
+    oid: "488624",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1691,7 +1691,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "16942",
+    oid: "488706",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1702,6 +1702,100 @@ const spec_projectLink = {
   executor: executor
 };
 const projectLinkCodec = recordCodec(spec_projectLink);
+const projectMediaIdentifier = sql.identifier("public", "project_media");
+const projectMediaCodec = recordCodec({
+  name: "projectMedia",
+  identifier: projectMediaIdentifier,
+  attributes: {
+    __proto__: null,
+    id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    project_id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    organization_id: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    slot: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    storage_key: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    file_size: {
+      codec: TYPES.int,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    created_at: {
+      codec: TYPES.timestamptz,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    }
+  },
+  extensions: {
+    oid: "489085",
+    isTableLike: true,
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "project_media"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-*"
+    }
+  },
+  executor: executor
+});
 const projectProjectLabelIdentifier = sql.identifier("public", "project_project_label");
 const spec_projectProjectLabel = {
   name: "projectProjectLabel",
@@ -1741,7 +1835,7 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "16888",
+    oid: "488640",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1850,7 +1944,7 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "16460",
+    oid: "488125",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2001,7 +2095,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "16436",
+    oid: "488091",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2062,7 +2156,7 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "16577",
+    oid: "488255",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2155,7 +2249,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "16448",
+    oid: "488110",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2258,7 +2352,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "16617",
+    oid: "488323",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2361,7 +2455,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17045",
+    oid: "488834",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2496,7 +2590,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17155",
+    oid: "488984",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2611,7 +2705,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17167",
+    oid: "489005",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -3004,6 +3098,31 @@ const project_link_resourceOptionsConfig = {
   uniques: project_linkUniques,
   selectAuth: key72
 };
+const project_media_resourceOptionsConfig = {
+  executor: executor,
+  name: "project_media",
+  identifier: "main.public.project_media",
+  from: projectMediaIdentifier,
+  codec: projectMediaCodec,
+  extensions: {
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "project_media"
+    },
+    tags: {
+      behavior: "-*"
+    },
+    canSelect: true,
+    canInsert: true,
+    canUpdate: true,
+    canDelete: true
+  },
+  uniques: [{
+    attributes: ["id"],
+    isPrimary: true
+  }]
+};
 const project_project_labelUniques = [{
   attributes: ["project_id", "project_label_id"],
   isPrimary: true
@@ -3216,6 +3335,7 @@ const registryConfig = {
     projectColumn: projectColumnCodec,
     projectLabel: projectLabelCodec,
     projectLink: projectLinkCodec,
+    projectMedia: projectMediaCodec,
     projectProjectLabel: projectProjectLabelCodec,
     settings: settingsCodec,
     task: taskCodec,
@@ -3288,6 +3408,7 @@ const registryConfig = {
     project_column: project_column_resourceOptionsConfig,
     project_label: project_label_resourceOptionsConfig,
     project_link: project_link_resourceOptionsConfig,
+    project_media: project_media_resourceOptionsConfig,
     project_project_label: project_project_label_resourceOptionsConfig,
     settings: {
       executor: executor,
@@ -3608,6 +3729,13 @@ const registryConfig = {
         localAttributes: ["id"],
         remoteAttributes: ["project_id"],
         isReferencee: true
+      },
+      projectMediaByTheirProjectId: {
+        localCodec: projectCodec,
+        remoteResourceOptions: project_media_resourceOptionsConfig,
+        localAttributes: ["id"],
+        remoteAttributes: ["project_id"],
+        isReferencee: true
       }
     },
     projectColumn: {
@@ -3634,6 +3762,16 @@ const registryConfig = {
       __proto__: null,
       projectByMyProjectId: {
         localCodec: projectLinkCodec,
+        remoteResourceOptions: project_resourceOptionsConfig,
+        localAttributes: ["project_id"],
+        remoteAttributes: ["id"],
+        isUnique: true
+      }
+    },
+    projectMedia: {
+      __proto__: null,
+      projectByMyProjectId: {
+        localCodec: projectMediaCodec,
         remoteResourceOptions: project_resourceOptionsConfig,
         localAttributes: ["project_id"],
         remoteAttributes: ["id"],
@@ -9271,7 +9409,7 @@ const planWrapper77 = (plan, _, fieldArgs) => {
     $db = context().get("db"),
     $old = sideEffect([$rowId, $db], async ([rowId, db]) => {
       if (!rowId) return;
-      return (await db.query.projects.findFirst({
+      const project = await db.query.projects.findFirst({
         where(fields, operators) {
           return operators.eq(fields.id, rowId);
         },
@@ -9279,7 +9417,20 @@ const planWrapper77 = (plan, _, fieldArgs) => {
           image: !0,
           background: !0
         }
-      })) ?? void 0;
+      });
+      if (!project) return;
+      const stored = await db.query.projectMedia.findMany({
+        where(fields, operators) {
+          return operators.eq(fields.projectId, rowId);
+        },
+        columns: {
+          storageKey: !0
+        }
+      });
+      return {
+        ...project,
+        storedKeys: stored.map(row => row.storageKey)
+      };
     }),
     $result = plan();
   if (!$result) return $result;

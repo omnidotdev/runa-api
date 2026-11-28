@@ -58,6 +58,11 @@ const SmartTagPlugin = jsonPgSmartTags({
       warden_sync_queue: {
         tags: { behavior: "-*" },
       },
+      // Storage accounting for project images, written only by the upload
+      // routes and media cleanup; never part of the public API surface
+      project_media: {
+        tags: { behavior: "-*" },
+      },
       // Email addresses are personal data the app never reads through GraphQL
       // (it gets the signed-in user's email from the session); keep them out of
       // the API entirely, including the userByEmail lookup
