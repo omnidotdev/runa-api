@@ -75,8 +75,8 @@ const cleanupOnUpdate = (): PlanWrapperFn =>
   );
 
 /**
- * Delete every object-storage media a project referenced when the whole project
- * is deleted. Same two-phase shape as the update cleanup: snapshot the media
+ * Delete every object-storage media a project referenced, and every other
+ * project image stored for it, when the whole project is deleted. Same two-phase shape as the update cleanup: snapshot the media
  * pre-delete, free it only after the delete commits.
  */
 const cleanupOnDelete = (): PlanWrapperFn =>
@@ -88,14 +88,30 @@ const cleanupOnDelete = (): PlanWrapperFn =>
 
         const $old = sideEffect([$rowId, $db], async ([rowId, db]) => {
           if (!rowId) return undefined;
-          return (
-            (await db.query.projects.findFirst({
-              // biome-ignore lint/suspicious/noExplicitAny: drizzle where callback
-              where: (fields: any, operators: any) =>
-                operators.eq(fields.id, rowId as string),
-              columns: { image: true, background: true },
-            })) ?? undefined
-          );
+          const project = await db.query.projects.findFirst({
+            // biome-ignore lint/suspicious/noExplicitAny: drizzle where callback
+            where: (fields: any, operators: any) =>
+              operators.eq(fields.id, rowId as string),
+            columns: { image: true, background: true },
+          });
+          if (!project) return undefined;
+
+          // Every stored project image, including uploads never saved onto
+          // the project; their accounting rows cascade with the project, so
+          // they are snapshotted here to free the objects too
+          const stored = await db.query.projectMedia.findMany({
+            // biome-ignore lint/suspicious/noExplicitAny: drizzle where callback
+            where: (fields: any, operators: any) =>
+              operators.eq(fields.projectId, rowId as string),
+            columns: { storageKey: true },
+          });
+
+          return {
+            ...project,
+            storedKeys: stored.map(
+              (row: { storageKey: string }) => row.storageKey,
+            ),
+          };
         });
 
         const $result = plan();

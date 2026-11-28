@@ -15,6 +15,12 @@ import type { ProjectBackground } from "lib/db/schema/project.table";
 export interface ProjectMediaSnapshot {
   image?: string | null;
   background?: unknown;
+  /**
+   * Every project image object stored for the project (`project_media`),
+   * including uploads that were never saved onto it. Only snapshotted when the
+   * whole project is deleted, so those unsaved uploads are freed too
+   */
+  storedKeys?: string[];
 }
 
 /** Storage key referenced by a background value, or null when it isn't an image. */
@@ -54,8 +60,9 @@ export const dereferencedProjectMediaKeys = (
 };
 
 /**
- * Every storage key a project references (image + image background). Used when
- * the whole project is deleted, where all of its media is dereferenced at once.
+ * Every storage key a project references (image + image background), plus any
+ * other stored project image object (`storedKeys`). Used when the whole
+ * project is deleted, where all of its media is dereferenced at once.
  */
 export const allProjectMediaKeys = (
   old: ProjectMediaSnapshot | null | undefined,
@@ -70,5 +77,24 @@ export const allProjectMediaKeys = (
   const backgroundKey = backgroundAssetId(old.background);
   if (backgroundKey) keys.push(backgroundKey);
 
+  for (const key of old.storedKeys ?? []) {
+    if (!keys.includes(key)) keys.push(key);
+  }
+
   return keys;
+};
+
+/**
+ * Storage key a project currently references for one image slot: the avatar
+ * (`image`, a proxied serve URL) or the image board background (`assetId`).
+ * Null when the slot is empty, a preset, or an external URL
+ */
+export const referencedProjectMediaKey = (
+  project: ProjectMediaSnapshot,
+  slot: "avatar" | "background",
+): string | null => {
+  if (slot === "avatar")
+    return project.image ? storageKeyFromUrl(project.image) : null;
+
+  return backgroundAssetId(project.background);
 };

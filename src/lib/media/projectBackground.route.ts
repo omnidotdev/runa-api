@@ -36,6 +36,14 @@ import {
   extensionForMimeType,
   validateUpload,
 } from "./mediaConfig";
+import { referencedProjectMediaKey } from "./projectMediaKeys";
+import {
+  deleteStoredObject,
+  discardProjectMedia,
+  recordProjectMedia,
+  totalBytes,
+  unsavedProjectMedia,
+} from "./projectMediaStore";
 import { getOrganizationStorageBytes } from "./storageUsage";
 import { proxiedUrl, resolveSubject } from "./util";
 
@@ -77,7 +85,10 @@ const projectBackgroundRoutes = new Elysia({ prefix: "/api/projects" }).post(
 
     // Resolve the project's owning org for authorization + scoping
     const [project] = await dbPool
-      .select({ organizationId: projects.organizationId })
+      .select({
+        organizationId: projects.organizationId,
+        background: projects.background,
+      })
       .from(projects)
       .where(eq(projects.id, projectId))
       .limit(1);
@@ -114,13 +125,21 @@ const projectBackgroundRoutes = new Elysia({ prefix: "/api/projects" }).post(
       return { error: "File exceeds the per-file size limit for this plan" };
     }
 
-    // Per-org total storage gate
+    // Earlier background uploads that were never saved onto the project are
+    // replaced by this one, so their bytes do not count against it
+    const unsaved = await unsavedProjectMedia(
+      projectId,
+      "background",
+      referencedProjectMediaKey(project, "background"),
+    );
+
+    // Per-org total storage gate (attachments plus project images)
     const usedBytes = await getOrganizationStorageBytes(project.organizationId);
 
     const withinStorageLimit = await isWithinLimit(
       { organizationId: project.organizationId },
       FEATURE_KEYS.MAX_STORAGE_BYTES,
-      usedBytes + file.size,
+      usedBytes - totalBytes(unsaved) + file.size,
       billingBypassOrgIds,
     );
     if (!withinStorageLimit) {
@@ -153,6 +172,26 @@ const projectBackgroundRoutes = new Elysia({ prefix: "/api/projects" }).post(
       set.status = 502;
       return { error: "Failed to store background" };
     }
+
+    // Count the stored bytes toward the workspace storage total. An object
+    // that cannot be counted is removed rather than kept uncounted
+    try {
+      await recordProjectMedia({
+        projectId,
+        organizationId: project.organizationId,
+        slot: "background",
+        storageKey,
+        fileSize: buffer.byteLength,
+      });
+    } catch (error) {
+      console.error("[ProjectBackground] Storage accounting failed:", error);
+      await deleteStoredObject(storageKey);
+      set.status = 500;
+      return { error: "Failed to store background" };
+    }
+
+    // Free the earlier unsaved uploads this one replaces
+    await discardProjectMedia(unsaved);
 
     set.status = 201;
     return {

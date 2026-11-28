@@ -1,16 +1,17 @@
 /**
- * Per-workspace attachment storage accounting.
+ * Per-workspace storage accounting.
  */
 
 import { eq, sql } from "drizzle-orm";
 
 import { dbPool } from "lib/db/db";
-import { attachments } from "lib/db/schema";
+import { attachments, projectMedia } from "lib/db/schema";
 
 /**
- * Total attachment bytes stored by an organization.
+ * Total bytes stored by an organization: task attachments plus project images
+ * (avatars and board backgrounds, see `project_media`).
  *
- * The sum is computed as `bigint`: an `int` cast overflows past ~2 GiB, which
+ * Each sum is computed as `bigint`: an `int` cast overflows past ~2 GiB, which
  * would fail every upload for a workspace beyond that point. Postgres returns
  * `bigint` as a string, so it is converted to a number here (exact up to
  * `Number.MAX_SAFE_INTEGER`, about 8 PiB)
@@ -18,7 +19,7 @@ import { attachments } from "lib/db/schema";
 export const getOrganizationStorageBytes = async (
   organizationId: string,
 ): Promise<number> => {
-  const [row] = await dbPool
+  const [attachmentRow] = await dbPool
     .select({
       total:
         sql<number>`coalesce(sum(${attachments.fileSize}), 0)::bigint`.mapWith(
@@ -28,5 +29,15 @@ export const getOrganizationStorageBytes = async (
     .from(attachments)
     .where(eq(attachments.organizationId, organizationId));
 
-  return row?.total ?? 0;
+  const [mediaRow] = await dbPool
+    .select({
+      total:
+        sql<number>`coalesce(sum(${projectMedia.fileSize}), 0)::bigint`.mapWith(
+          Number,
+        ),
+    })
+    .from(projectMedia)
+    .where(eq(projectMedia.organizationId, organizationId));
+
+  return (attachmentRow?.total ?? 0) + (mediaRow?.total ?? 0);
 };
