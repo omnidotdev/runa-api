@@ -12,8 +12,10 @@
 import { isWithinLimit as checkLimit } from "@omnidotdev/providers";
 
 import { billing } from "lib/providers";
+import { tierValue } from "./tier";
 
 import type { EntitlementsResponse } from "@omnidotdev/providers";
+import type { Tier } from "./tier";
 
 /** Runa app ID for entitlements */
 const APP_ID = "runa";
@@ -36,9 +38,6 @@ const DEFAULT_LIMITS: Record<string, Record<string, number>> = {
   // Per-org total attachment storage (bytes)
   max_storage_bytes: { free: 1024 * 1024 * 1024 },
 };
-
-/** Tier type */
-type Tier = "free" | "pro" | "team" | "enterprise";
 
 /**
  * Error thrown when entitlements service is unavailable.
@@ -116,7 +115,7 @@ export async function getOrganizationTier(
     (e) => e.featureKey === `${APP_ID}:tier` || e.featureKey === "tier",
   );
 
-  return (tierEntitlement?.value as Tier) ?? "free";
+  return tierValue(tierEntitlement?.value);
 }
 
 /**
