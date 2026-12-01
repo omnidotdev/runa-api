@@ -6,7 +6,11 @@ import { Elysia, t } from "elysia";
 import { BILLING_WEBHOOK_SECRET } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
 import { settings } from "lib/db/schema";
-import { APP_ID, invalidateEntitlements } from "lib/entitlements";
+import {
+  APP_ID,
+  entitlementCacheTarget,
+  invalidateEntitlements,
+} from "lib/entitlements";
 
 import type { BillingEntity } from "lib/entitlements";
 
@@ -65,8 +69,7 @@ const parseEntitlementChange = (body: unknown): EntitlementChange | null => {
 
   let entity: BillingEntity | undefined;
 
-  if (organizationId)
-    entity = { entityType: "organization", entityId: organizationId };
+  if (organizationId) entity = entitlementCacheTarget(organizationId);
   else if ((entityType === "organization" || entityType === "user") && entityId)
     entity = { entityType, entityId };
 
