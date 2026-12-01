@@ -6,19 +6,104 @@ import { Elysia, t } from "elysia";
 import { BILLING_WEBHOOK_SECRET } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
 import { settings } from "lib/db/schema";
-import { invalidateCache } from "lib/entitlements";
+import { APP_ID, invalidateEntitlements } from "lib/entitlements";
 
-interface EntitlementWebhookPayload {
+import type { BillingEntity } from "lib/entitlements";
+
+/** Entitlement events that change a workspace's limits */
+const ENTITLEMENT_EVENT_TYPES = new Set([
+  "entitlement.created",
+  "entitlement.updated",
+  "entitlement.deleted",
+]);
+
+/** An entitlement change, reduced to what cache invalidation needs */
+interface EntitlementChange {
   eventType: string;
-  entityType: string;
-  entityId: string;
-  appId: string;
-  featureKey?: string;
-  value?: unknown;
-  version: number;
-  timestamp: string;
+  productId?: string;
   billingAccountId?: string;
+  entity?: BillingEntity;
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.length > 0 ? value : undefined;
+
+/**
+ * Read an entitlement change from a Vortex delivery. Accepts the CloudEvent
+ * envelope (`type: "aether.entitlement.*"`, ids under `data`) and the flat
+ * shape a subscription transform produces (`eventType`, `billingAccountId`,
+ * `entityType`/`entityId`, `productId`).
+ * @returns The change, or null when the payload names no billing account or
+ * entity to invalidate.
+ */
+const parseEntitlementChange = (body: unknown): EntitlementChange | null => {
+  if (!isRecord(body)) return null;
+
+  const isEnvelope = isRecord(body.data) && nonEmptyString(body.type);
+  const data = isEnvelope ? (body.data as Record<string, unknown>) : body;
+
+  // The subscription only carries `aether.entitlement.*`, and a transform run
+  // on the bare event data has no type to copy, so an untyped delivery is
+  // still an entitlement change
+  const eventType =
+    nonEmptyString(body.eventType) ??
+    nonEmptyString(body.type)?.replace(/^aether\./, "") ??
+    "entitlement.updated";
+
+  const entityType = nonEmptyString(data.entityType);
+  const entityId = nonEmptyString(data.entityId);
+  // Only the event's own data names the customer workspace: the envelope
+  // `organizationid` is the platform org that emitted it
+  const organizationId = nonEmptyString(data.organizationId);
+
+  const billingAccountId =
+    nonEmptyString(data.billingAccountId) ??
+    (entityType === "billingAccount" ? entityId : undefined);
+
+  let entity: BillingEntity | undefined;
+
+  if (organizationId)
+    entity = { entityType: "organization", entityId: organizationId };
+  else if ((entityType === "organization" || entityType === "user") && entityId)
+    entity = { entityType, entityId };
+
+  if (!billingAccountId && !entity) return null;
+
+  return {
+    eventType,
+    productId: nonEmptyString(data.productId) ?? nonEmptyString(data.appId),
+    billingAccountId,
+    entity,
+  };
+};
+
+/**
+ * Record the billing account on each dropped workspace's settings.
+ * Best-effort: a failed write leaves the webhook successful
+ */
+const syncBillingAccount = async (
+  billingAccountId: string,
+  entities: BillingEntity[],
+): Promise<void> => {
+  for (const { entityType, entityId } of entities) {
+    if (entityType !== "organization") continue;
+
+    try {
+      await dbPool
+        .update(settings)
+        .set({ billingAccountId })
+        .where(eq(settings.organizationId, entityId));
+    } catch (dbError) {
+      console.error(
+        `Failed to update billingAccountId for organization ${entityId}:`,
+        dbError,
+      );
+    }
+  }
+};
 
 /**
  * Verify HMAC-SHA256 signature from the entitlements service.
@@ -51,7 +136,9 @@ const verifySignature = (
  * Receives entitlement change events from the billing service (Aether).
  *
  * Entitlements are managed at the ORGANIZATION level for bundle billing.
- * This webhook invalidates cached entitlements when they change.
+ * This webhook drops the cached entitlements of the workspace whose Runa
+ * entitlements changed, so its next limit check sees the new plan, and records
+ * the billing account on that workspace's settings.
  */
 const entitlementsWebhook = new Elysia({ prefix: "/webhooks" }).post(
   "/entitlements",
@@ -81,49 +168,34 @@ const entitlementsWebhook = new Elysia({ prefix: "/webhooks" }).post(
         return { error: "Invalid signature" };
       }
 
-      const body = JSON.parse(rawBody) as EntitlementWebhookPayload;
+      let body: unknown;
 
-      // biome-ignore lint/suspicious/noConsole: webhook logging
-      console.log(
-        `Entitlement event received: ${body.eventType} for ${body.entityType}/${body.entityId}`,
-      );
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        set.status = 400;
+        return { error: "Invalid payload" };
+      }
 
-      // Handle events - invalidate local cache
-      switch (body.eventType) {
-        case "entitlement.created":
-        case "entitlement.updated":
-        case "entitlement.deleted":
-          // Entitlements are at the organization level (bundle billing)
-          // Invalidate cached entitlements for this organization
-          invalidateCache(`organization:${body.entityId}:*`);
-          invalidateCache(`organization:${body.entityId}`);
+      const change = parseEntitlementChange(body);
 
-          // biome-ignore lint/suspicious/noConsole: webhook logging
-          console.log(`Cache invalidated for organization ${body.entityId}`);
+      if (!change) {
+        console.warn("Ignored entitlement event with no billing account");
+      } else if (!ENTITLEMENT_EVENT_TYPES.has(change.eventType)) {
+        console.warn(`Unhandled entitlement event type: ${change.eventType}`);
+      } else if (!change.productId || change.productId === APP_ID) {
+        // Another product's entitlements leave Runa limits untouched, so only
+        // a Runa (or unnamed) product drops the cache. Entitlements are at the
+        // organization level (bundle billing)
+        const { entities, cleared } = invalidateEntitlements(change);
 
-          // Sync billingAccountId to settings if provided and entity is an organization
-          if (body.billingAccountId && body.entityType === "organization") {
-            try {
-              await dbPool
-                .update(settings)
-                .set({ billingAccountId: body.billingAccountId })
-                .where(eq(settings.organizationId, body.entityId));
+        // biome-ignore lint/suspicious/noConsole: webhook logging
+        console.log(
+          `Entitlement ${change.eventType} cleared ${cleared} cached limit entries for ${entities.length} workspace(s)`,
+        );
 
-              // biome-ignore lint/suspicious/noConsole: webhook logging
-              console.log(
-                `Updated billingAccountId for organization ${body.entityId}`,
-              );
-            } catch (dbError) {
-              console.error(
-                `Failed to update billingAccountId for organization ${body.entityId}:`,
-                dbError,
-              );
-              // Don't fail the webhook - billingAccountId sync is best-effort
-            }
-          }
-          break;
-        default:
-          break;
+        if (change.billingAccountId)
+          await syncBillingAccount(change.billingAccountId, entities);
       }
 
       set.status = 200;
