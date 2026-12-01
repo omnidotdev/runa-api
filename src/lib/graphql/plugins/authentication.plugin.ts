@@ -12,6 +12,7 @@ import {
 } from "@omnidotdev/providers/graphql";
 import { eq } from "drizzle-orm";
 
+import { fetchWithOutageGrace } from "lib/auth/userInfoOutage";
 import {
   AUTH_BASE_URL,
   enforceGatekeeperAudience,
@@ -121,14 +122,23 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
     }
 
     // Fetch user claims from userinfo endpoint - this validates the access token
-    // and provides the authoritative user identity claims
-    const claims = await queryClient.ensureQueryData({
+    // and provides the authoritative user identity claims. fetchQuery honors
+    // staleTime (ensureQueryData would serve the cached claims however stale,
+    // and a server never garbage collects them by default, so a revoked token
+    // kept resolving until a restart)
+    const claims = await fetchWithOutageGrace(queryClient, {
       queryKey: ["UserInfo", { accessToken }],
+      // A token the identity provider stops honoring (expired, or revoked at
+      // sign-out) stops resolving once its claims go stale after 30 seconds,
+      // and an entry is dropped a minute after its last fetch
+      staleTime: 30_000,
+      gcTime: 60_000,
       queryFn: async () => {
         const response = await fetch(`${AUTH_BASE_URL}/oauth2/userinfo`, {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
+          signal: AbortSignal.timeout(10_000),
         });
 
         if (!response.ok) {
