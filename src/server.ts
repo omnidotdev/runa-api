@@ -7,7 +7,6 @@ import { useParserCache } from "@envelop/parser-cache";
 import { useValidationCache } from "@envelop/validation-cache";
 import { useDisableIntrospection } from "@graphql-yoga/plugin-disable-introspection";
 import { Elysia } from "elysia";
-import { rateLimit } from "elysia-rate-limit";
 import { schema } from "generated/graphql/schema.executable";
 import { useGrafast } from "grafast/envelop";
 
@@ -44,6 +43,7 @@ import {
   projectBackgroundRoutes,
 } from "lib/media";
 import { MAX_UPLOAD_BYTES } from "lib/media/mediaConfig";
+import { createRateLimit } from "lib/middleware/rateLimit";
 import { startDigestPoller } from "lib/notifications/digestQueue";
 import {
   SEARCH_RECONCILE_INTERVAL_MS,
@@ -191,12 +191,7 @@ async function startServer(): Promise<void> {
       set.headers["X-XSS-Protection"] = "1; mode=block";
       set.headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     })
-    .use(
-      rateLimit({
-        max: 100,
-        duration: 60_000,
-      }),
-    )
+    .use(createRateLimit())
     .use(
       cors({
         origin: CORS_ALLOWED_ORIGINS!.split(","),
