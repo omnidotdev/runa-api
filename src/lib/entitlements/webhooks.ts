@@ -187,15 +187,15 @@ const entitlementsWebhook = new Elysia({ prefix: "/webhooks" }).post(
         // Another product's entitlements leave Runa limits untouched, so only
         // a Runa (or unnamed) product drops the cache. Entitlements are at the
         // organization level (bundle billing)
-        const dropped = invalidateEntitlements(change);
+        const { entities, cleared } = invalidateEntitlements(change);
 
         // biome-ignore lint/suspicious/noConsole: webhook logging
         console.log(
-          `Entitlement ${change.eventType} dropped the cached limits of ${dropped.length} workspace(s)`,
+          `Entitlement ${change.eventType} cleared ${cleared} cached limit entries for ${entities.length} workspace(s)`,
         );
 
         if (change.billingAccountId)
-          await syncBillingAccount(change.billingAccountId, dropped);
+          await syncBillingAccount(change.billingAccountId, entities);
       }
 
       set.status = 200;
