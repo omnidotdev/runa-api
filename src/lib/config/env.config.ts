@@ -69,6 +69,14 @@ export const {
   CHRONICLE_SERVICE_KEY,
 } = process.env;
 
+/**
+ * Shared key Gatekeeper presents to `GET /account-export/:userId` when it
+ * builds a person's "Download your data" archive. Read on every request;
+ * unset or blank refuses every export call
+ */
+export const accountExportServiceKey = (): string | undefined =>
+  process.env.ACCOUNT_EXPORT_SERVICE_KEY;
+
 export const isDevEnv = NODE_ENV === "development";
 export const isProdEnv = NODE_ENV === "production";
 export const protectRoutes = isProdEnv || PROTECT_ROUTES === "true";
@@ -147,3 +155,7 @@ if (!CHRONICLE_API_URL)
   console.warn("CHRONICLE_API_URL not set, task activity feed disabled");
 else if (!CHRONICLE_SERVICE_KEY)
   console.warn("CHRONICLE_SERVICE_KEY not set, task activity feed disabled");
+if (!accountExportServiceKey()?.trim())
+  console.warn(
+    "ACCOUNT_EXPORT_SERVICE_KEY not set, Download your data exports disabled",
+  );

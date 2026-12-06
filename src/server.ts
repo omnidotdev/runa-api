@@ -10,6 +10,7 @@ import { Elysia } from "elysia";
 import { schema } from "generated/graphql/schema.executable";
 import { useGrafast } from "grafast/envelop";
 
+import accountExportRoutes from "lib/accountExport/accountExportRoutes";
 import { startWardenSyncPoller } from "lib/authz";
 import { startStructuralReconciler } from "lib/authz/reconcile";
 import authzRoutes from "lib/authz/routes";
@@ -201,6 +202,8 @@ async function startServer(): Promise<void> {
     .use(authzRoutes)
     .use(entitlementsWebhook)
     .use(idpWebhook)
+    // "Download your data": Gatekeeper's service-key call, no user auth
+    .use(accountExportRoutes)
     .use(calendarFeedRoutes)
     .use(attachmentUploadRoutes)
     .use(attachmentDeleteRoutes)
