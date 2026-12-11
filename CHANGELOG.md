@@ -1,5 +1,49 @@
 # @omnidotdev/runa-api
 
+## 0.2.0
+
+### Minor Changes
+
+- [#102](https://github.com/omnidotdev/runa-api/pull/102) [`b834b1b`](https://github.com/omnidotdev/runa-api/commit/b834b1bbebfeed3f1edb790a6dd1b4da510c5848) Thanks [@coopbri](https://github.com/coopbri)! - "Download your data" now includes your Runa data: your profile, notification and board preferences, the tasks assigned to you, and the tasks, comments, reactions, and files you added in any workspace, plus everything in your personal workspace (projects, boards, columns, tasks, comments, labels, and statuses). Attached files are listed by name and size and can be downloaded from Runa; API tokens, calendar feed links, and webhook secrets are never included
+
+- [#101](https://github.com/omnidotdev/runa-api/pull/101) [`bcade76`](https://github.com/omnidotdev/runa-api/commit/bcade76e3132a3dddfd608605b91e3f646ab28df) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL lists are now capped at 100 rows per request: a `first` or `last` over 100 is refused (fetch more with `after: pageInfo.endCursor`), and a list queried with neither returns its first 100 rows instead of the whole table. The query cost limit now prices every list at the rows it reads, including a `first` passed as a variable, which it used to count as one row; the default limit moves from 800 to 1,700,000 to match.
+
+- [#85](https://github.com/omnidotdev/runa-api/pull/85) [`8bd1c66`](https://github.com/omnidotdev/runa-api/commit/8bd1c6691db9743e50ecadad9f1b05aba1779234) Thanks [@coopbri](https://github.com/coopbri)! - Images show a soft blurred preview while they load. Project avatar and board background uploads now return a blur-up placeholder (`lqip`), stored as the new `project.imageLqip` field and inside the image `background`. Both places only accept a small base64 image data URI (at most 4096 characters)
+
+### Patch Changes
+
+- [#87](https://github.com/omnidotdev/runa-api/pull/87) [`59fcd03`](https://github.com/omnidotdev/runa-api/commit/59fcd03fbbcd95bb5f9d75c4a987c4412a183036) Thanks [@coopbri](https://github.com/coopbri)! - The production build now runs in production mode, so API errors no longer include internal details and GraphQL runs without development overhead
+
+- [#78](https://github.com/omnidotdev/runa-api/pull/78) [`00da3a5`](https://github.com/omnidotdev/runa-api/commit/00da3a5593f6af6b40616c02f7066d321584a294) Thanks [@coopbri](https://github.com/coopbri)! - Read a task's activity feed with a dedicated service credential (`CHRONICLE_SERVICE_KEY`). Without it the feed shows only the task's creation entry
+
+- [#96](https://github.com/omnidotdev/runa-api/pull/96) [`7a01bc8`](https://github.com/omnidotdev/runa-api/commit/7a01bc8506de61fee73018438062280b162ce94d) Thanks [@coopbri](https://github.com/coopbri)! - Plan changes keep clearing a workspace's cached Runa limits: the limit check and the plan change handler now derive the cached entry from one shared key, with a test that fails if either side changes it alone.
+
+- [#94](https://github.com/omnidotdev/runa-api/pull/94) [`057576b`](https://github.com/omnidotdev/runa-api/commit/057576b68a496eed14e3687c9ecd23ca3a3f5306) Thanks [@coopbri](https://github.com/coopbri)! - Entitlement updates from Aether are no longer throttled. A delivery to `/webhooks/entitlements` that carries its signature and a body of at most 64KB is exempt from the per-IP rate limit, so a burst of deliveries from the event worker no longer fails with 429 and leaves plan changes waiting on retries. A request without a signature is refused before its body is read, and every other request, including any to that route with no signature or a larger body, keeps its limit.
+
+- [#100](https://github.com/omnidotdev/runa-api/pull/100) [`f3cc1df`](https://github.com/omnidotdev/runa-api/commit/f3cc1dffa19d8416a52ad68ec29ebe4ba7d8e9af) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL queries refused for being too expensive or too deep now really get the readable limit error in production (the previous fix only covered the unbundled dev server).
+
+- [#98](https://github.com/omnidotdev/runa-api/pull/98) [`488d2f6`](https://github.com/omnidotdev/runa-api/commit/488d2f6d67696beb652aec75d70ee6c54811c788) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL queries are no longer rejected as too expensive or too deep just for being written with fragments: a fragment now counts the same as the fields it selects
+
+- [#99](https://github.com/omnidotdev/runa-api/pull/99) [`bcfe80b`](https://github.com/omnidotdev/runa-api/commit/bcfe80bcabc6d3ee67a2180ed68da7fc69af3154) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL queries refused for being too expensive or too deep now get a readable error naming the limit instead of a generic 500 "Unexpected error".
+
+- [#95](https://github.com/omnidotdev/runa-api/pull/95) [`25c868e`](https://github.com/omnidotdev/runa-api/commit/25c868e5b589bb014150f7a5818d88ec22fc1652) Thanks [@coopbri](https://github.com/coopbri)! - A workspace's plan change now applies to its Runa limits as soon as the billing service reports it, instead of after up to five minutes. Other workspaces keep their cached limits.
+
+- [#91](https://github.com/omnidotdev/runa-api/pull/91) [`06412eb`](https://github.com/omnidotdev/runa-api/commit/06412eb7800ae2fae018657bc1415b3c23049394) Thanks [@coopbri](https://github.com/coopbri)! - Project avatars and board backgrounds now count toward the workspace storage limit, alongside task attachments. Uploading a new avatar or background replaces any earlier upload for the same project that was never saved onto it (that file is deleted and no longer counted), so repeated uploads can no longer grow storage without limit or leave files behind. Replacing or removing a saved image frees its storage, and deleting a project removes every image stored for it. Images uploaded before this change are not counted until they are replaced
+
+- [#92](https://github.com/omnidotdev/runa-api/pull/92) [`526b0b1`](https://github.com/omnidotdev/runa-api/commit/526b0b14d7897b811162f9a46f31e4e822663042) Thanks [@coopbri](https://github.com/coopbri)! - Plan limits and features are read correctly whatever form the billing service sends them in.
+
+- [#93](https://github.com/omnidotdev/runa-api/pull/93) [`d46f833`](https://github.com/omnidotdev/runa-api/commit/d46f833ce7e984dae28b48d765e8f10d18ed2a10) Thanks [@coopbri](https://github.com/coopbri)! - A plan limit the billing service sends in a form that is not a limit no longer counts as unlimited; the plan default applies instead.
+
+- [#80](https://github.com/omnidotdev/runa-api/pull/80) [`ebe3479`](https://github.com/omnidotdev/runa-api/commit/ebe3479746dad1c6ac60c733fffce1ad70963164) Thanks [@coopbri](https://github.com/coopbri)! - Stop writing email addresses to the logs. Notification email sends now log only the recipient count and message id, by moving to `@omnidotdev/providers` v0.2.0.
+
+- [#97](https://github.com/omnidotdev/runa-api/pull/97) [`7826910`](https://github.com/omnidotdev/runa-api/commit/7826910039acfe2ca7e6fe7b26506da562472852) Thanks [@coopbri](https://github.com/coopbri)! - Signed-out or expired sign-ins now stop working within 30 seconds instead of staying accepted until the next restart. A sign-in verified in the last 5 minutes keeps working while Omni sign-in is briefly unavailable.
+
+- [#103](https://github.com/omnidotdev/runa-api/pull/103) [`e7817ef`](https://github.com/omnidotdev/runa-api/commit/e7817efad78845e3035279b45c1d4e26fe353424) Thanks [@coopbri](https://github.com/coopbri)! - Stop recording GraphQL inputs and results in traces and logs
+
+- [#89](https://github.com/omnidotdev/runa-api/pull/89) [`ead8edd`](https://github.com/omnidotdev/runa-api/commit/ead8edd1a56e02a375a1864207f12e5b944a203f) Thanks [@coopbri](https://github.com/coopbri)! - Every plan now includes unlimited members and admins. Workspaces without a provisioned plan are no longer limited to 5 members and 1 admin
+
+- [#88](https://github.com/omnidotdev/runa-api/pull/88) [`abd8e1d`](https://github.com/omnidotdev/runa-api/commit/abd8e1d44bc37e76a33c9a34392883fa0eded7cf) Thanks [@coopbri](https://github.com/coopbri)! - Uploads no longer fail once a workspace stores more than about 2 GB of attachments. Attachments can now use the full per-file size of the workspace plan (25 MB Free, 100 MB Pro, 250 MB Team) instead of being cut off at 20 MB for images, 50 MB for videos, and 25 MB for other files. Project avatars and backgrounds stay limited to 20 MB
+
 ## 0.1.0
 
 ### Minor Changes
