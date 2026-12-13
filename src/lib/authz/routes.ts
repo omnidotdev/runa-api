@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
 import { Elysia, t } from "elysia";
 
 import { AUTHZ_API_URL, AUTHZ_SERVICE_KEY } from "lib/config/env.config";
@@ -8,31 +10,55 @@ import {
   reconcileStructuralTuples,
 } from "./reconcile";
 
+const sha256 = (value: string) => createHash("sha256").update(value).digest();
+
 /**
- * Authorization routes for tuple export and reconciliation.
+ * Whether the caller presented the Warden service key. Refuses everyone when
+ * the key is unset, so the routes never open up on a missing config.
+ */
+export const hasServiceKey = (presented: string | undefined): boolean =>
+  !!AUTHZ_SERVICE_KEY &&
+  !!presented &&
+  timingSafeEqual(sha256(presented), sha256(AUTHZ_SERVICE_KEY));
+
+/**
+ * Authorization routes for tuple export and reconciliation. Every route needs
+ * the Warden service key in `x-service-key`.
  */
 const authzRoutes = new Elysia({ prefix: "/authz" })
-  .get("/tuples", async () => {
-    const { orgWorkspaceTuples, workspaceProjectTuples } =
-      await buildExpectedTuples();
+  .get(
+    "/tuples",
+    async ({ headers, set }) => {
+      if (!hasServiceKey(headers["x-service-key"])) {
+        set.status = 401;
+        return { error: "Invalid or missing service key" };
+      }
 
-    const tuples = [...orgWorkspaceTuples, ...workspaceProjectTuples];
+      const { orgWorkspaceTuples, workspaceProjectTuples } =
+        await buildExpectedTuples();
 
-    return {
-      tuples,
-      count: tuples.length,
-      breakdown: {
-        orgWorkspace: orgWorkspaceTuples.length,
-        workspaceProject: workspaceProjectTuples.length,
-      },
-      exportedAt: new Date().toISOString(),
-    };
-  })
+      const tuples = [...orgWorkspaceTuples, ...workspaceProjectTuples];
+
+      return {
+        tuples,
+        count: tuples.length,
+        breakdown: {
+          orgWorkspace: orgWorkspaceTuples.length,
+          workspaceProject: workspaceProjectTuples.length,
+        },
+        exportedAt: new Date().toISOString(),
+      };
+    },
+    {
+      headers: t.Object({
+        "x-service-key": t.Optional(t.String()),
+      }),
+    },
+  )
   .get(
     "/drift",
     async ({ headers, set }) => {
-      const serviceKey = headers["x-service-key"];
-      if (!serviceKey || serviceKey !== AUTHZ_SERVICE_KEY) {
+      if (!hasServiceKey(headers["x-service-key"])) {
         set.status = 401;
         return { error: "Invalid or missing service key" };
       }
@@ -69,8 +95,7 @@ const authzRoutes = new Elysia({ prefix: "/authz" })
   .post(
     "/reconcile",
     async ({ headers, body, set }) => {
-      const serviceKey = headers["x-service-key"];
-      if (!serviceKey || serviceKey !== AUTHZ_SERVICE_KEY) {
+      if (!hasServiceKey(headers["x-service-key"])) {
         set.status = 401;
         return { error: "Invalid or missing service key" };
       }
