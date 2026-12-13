@@ -15,8 +15,10 @@ import type { MutationScope } from "./types";
  *
  * - Create: Member permission on project required, and the author is the
  *   caller (stamped when the input names none)
- * - Update: Member permission on project required
- * - Delete: Member permission on project required
+ * - Update: Member permission on project required, and the caller is the
+ *   author or an admin of the project (a workspace admin or owner)
+ * - Delete: Member permission on project required, and the caller is the
+ *   author or an admin of the project (a workspace admin or owner)
  */
 const validatePermissions = (propName: string, scope: MutationScope) =>
   EXPORTABLE(
@@ -69,6 +71,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               // Get post to find project for AuthZ check
               const post = await db.query.posts.findFirst({
                 where: (table, { eq }) => eq(table.id, input),
+                columns: { authorId: true },
                 with: { task: { columns: { projectId: true } } },
               });
               if (!post) throw new Error("Post not found");
@@ -82,6 +85,20 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 authzCache,
               );
               if (!allowed) throw new Error("Unauthorized");
+
+              // Only the author edits or deletes their own comment; anyone
+              // else must be an admin of the project (a workspace admin or owner)
+              if (post.authorId !== observer.id) {
+                const isAdmin = await checkPermission(
+                  observer.identityProviderId,
+                  "project",
+                  post.task.projectId,
+                  "admin",
+                  accessToken,
+                  authzCache,
+                );
+                if (!isAdmin) throw new Error("Unauthorized");
+              }
             }
           },
         );

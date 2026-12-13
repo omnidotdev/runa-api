@@ -7678,6 +7678,9 @@ const planWrapper39 = (plan, _, fieldArgs) => {
         }) {
           return eq(table.id, input);
         },
+        columns: {
+          userId: !0
+        },
         with: {
           post: {
             with: {
@@ -7692,6 +7695,9 @@ const planWrapper39 = (plan, _, fieldArgs) => {
       });
       if (!emoji) throw Error("Emoji not found");
       if (!(await checkPermission(observer.identityProviderId, "project", emoji.post.task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+      if (emoji.userId !== observer.id) {
+        if (!(await checkPermission(observer.identityProviderId, "project", emoji.post.task.projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      }
     }
   });
   return plan();
@@ -7854,6 +7860,9 @@ const planWrapper43 = (plan, _, fieldArgs) => {
         }) {
           return eq(table.id, input);
         },
+        columns: {
+          authorId: !0
+        },
         with: {
           task: {
             columns: {
@@ -7864,6 +7873,9 @@ const planWrapper43 = (plan, _, fieldArgs) => {
       });
       if (!post) throw Error("Post not found");
       if (!(await checkPermission(observer.identityProviderId, "project", post.task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+      if (post.authorId !== observer.id) {
+        if (!(await checkPermission(observer.identityProviderId, "project", post.task.projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      }
     }
   });
   return plan();
@@ -9092,6 +9104,9 @@ const planWrapper68 = (plan, _, fieldArgs) => {
         }) {
           return eq(table.id, input);
         },
+        columns: {
+          userId: !0
+        },
         with: {
           post: {
             with: {
@@ -9106,6 +9121,9 @@ const planWrapper68 = (plan, _, fieldArgs) => {
       });
       if (!emoji) throw Error("Emoji not found");
       if (!(await checkPermission(observer.identityProviderId, "project", emoji.post.task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+      if (emoji.userId !== observer.id) {
+        if (!(await checkPermission(observer.identityProviderId, "project", emoji.post.task.projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      }
     }
   });
   return plan();
@@ -9281,6 +9299,9 @@ const planWrapper72 = (plan, _, fieldArgs) => {
         }) {
           return eq(table.id, input);
         },
+        columns: {
+          authorId: !0
+        },
         with: {
           task: {
             columns: {
@@ -9291,6 +9312,9 @@ const planWrapper72 = (plan, _, fieldArgs) => {
       });
       if (!post) throw Error("Post not found");
       if (!(await checkPermission(observer.identityProviderId, "project", post.task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+      if (post.authorId !== observer.id) {
+        if (!(await checkPermission(observer.identityProviderId, "project", post.task.projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      }
     }
   });
   return plan();

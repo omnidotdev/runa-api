@@ -13,8 +13,12 @@ import type { MutationScope } from "./types";
  *
  * - Create: Member permission on project required, and the reaction is the
  *   caller's own
- * - Update: Member permission on project required
- * - Delete: Member permission on project required
+ * - Update: Member permission on project required, and the reaction is the
+ *   caller's own or the caller is an admin of the project (a workspace admin
+ *   or owner)
+ * - Delete: Member permission on project required, and the reaction is the
+ *   caller's own or the caller is an admin of the project (a workspace admin
+ *   or owner)
  */
 const validatePermissions = (propName: string, scope: MutationScope) =>
   EXPORTABLE(
@@ -58,6 +62,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               // Get emoji to find project for AuthZ check
               const emoji = await db.query.emojis.findFirst({
                 where: (table, { eq }) => eq(table.id, input),
+                columns: { userId: true },
                 with: {
                   post: { with: { task: { columns: { projectId: true } } } },
                 },
@@ -73,6 +78,20 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 authzCache,
               );
               if (!allowed) throw new Error("Unauthorized");
+
+              // Only the reactor changes or removes their own reaction; anyone
+              // else must be an admin of the project (a workspace admin or owner)
+              if (emoji.userId !== observer.id) {
+                const isAdmin = await checkPermission(
+                  observer.identityProviderId,
+                  "project",
+                  emoji.post.task.projectId,
+                  "admin",
+                  accessToken,
+                  authzCache,
+                );
+                if (!isAdmin) throw new Error("Unauthorized");
+              }
             }
           },
         );
