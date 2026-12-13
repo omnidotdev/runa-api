@@ -12,6 +12,11 @@
  * module rebuilds the expected set from the database and repairs any tuple
  * missing from the PDP, so structural drift self-heals.
  *
+ * A project tuple that names a workspace other than the project's own is
+ * stale: it grants that workspace's members access the database does not back
+ * (a project's workspace is fixed, so such a tuple can only come from an
+ * earlier bug or a manual write). Those are always removed.
+ *
  * (User→organization membership tuples are a separate concern owned by the
  * IDP/Gatekeeper and reconciled there.)
  */
@@ -134,26 +139,47 @@ export function computeDrift(
   return { missing, orphaned };
 }
 
+/**
+ * Orphaned project tuples whose project exists under a different workspace.
+ * Tuples for projects that no longer exist are excluded: they grant nothing,
+ * and one can briefly belong to a project whose creation has not committed
+ */
+function staleProjectTuples(
+  orphaned: TupleKey[],
+  expected: TupleKey[],
+): TupleKey[] {
+  const knownProjects = new Set(
+    expected.filter((t) => t.relation === "workspace").map((t) => t.object),
+  );
+  return orphaned.filter(
+    (t) => t.relation === "workspace" && knownProjects.has(t.object),
+  );
+}
+
 interface ReconcileResult {
   expected: number;
   actual: number;
   missing: number;
   orphaned: number;
+  /** Orphans that name the wrong workspace for an existing project */
+  stale: number;
   written: number;
   deleted: number;
   dryRun: boolean;
   errors: string[];
   missingTuples: TupleKey[];
   orphanedTuples: TupleKey[];
+  staleTuples: TupleKey[];
 }
 
 /**
  * Reconcile the structural tuples in the PDP against the database.
  *
- * Writes any missing tuples (batched). Orphan deletion is opt-in and off by
- * default: a scheduled run only ever adds, so it can restore access but never
- * revoke it. Always logs a one-line summary so a clean run is observable
- * (a silent "success" is exactly what let earlier drift go unnoticed).
+ * Writes any missing tuples and removes stale project tuples (both batched).
+ * Removing every other orphan is opt-in and off by default, so a scheduled run
+ * never revokes access the database still backs. Always logs a one-line
+ * summary so a clean run is observable (a silent "success" is exactly what
+ * let earlier drift go unnoticed).
  */
 export async function reconcileStructuralTuples(opts?: {
   deleteOrphans?: boolean;
@@ -168,6 +194,8 @@ export async function reconcileStructuralTuples(opts?: {
 
   const actualTuples = await fetchAllTuplesFromPDP();
   const { missing, orphaned } = computeDrift(expectedTuples, actualTuples);
+  const stale = staleProjectTuples(orphaned, workspaceProjectTuples);
+  const toDelete = deleteOrphans ? orphaned : stale;
 
   const errors: string[] = [];
   let written = 0;
@@ -184,15 +212,13 @@ export async function reconcileStructuralTuples(opts?: {
       }
     }
 
-    if (deleteOrphans) {
-      for (let i = 0; i < orphaned.length; i += BATCH_SIZE) {
-        const batch = orphaned.slice(i, i + BATCH_SIZE);
-        const result = await deleteTuples(batch);
-        if (result.success) {
-          deleted += batch.length;
-        } else {
-          errors.push(`Delete failed: ${result.error}`);
-        }
+    for (let i = 0; i < toDelete.length; i += BATCH_SIZE) {
+      const batch = toDelete.slice(i, i + BATCH_SIZE);
+      const result = await deleteTuples(batch);
+      if (result.success) {
+        deleted += batch.length;
+      } else {
+        errors.push(`Delete failed: ${result.error}`);
       }
     }
   }
@@ -205,6 +231,7 @@ export async function reconcileStructuralTuples(opts?: {
       actual: actualTuples.length,
       missing: missing.length,
       orphaned: orphaned.length,
+      stale: stale.length,
       written,
       deleted,
       dryRun,
@@ -218,18 +245,21 @@ export async function reconcileStructuralTuples(opts?: {
     actual: actualTuples.length,
     missing: missing.length,
     orphaned: orphaned.length,
+    stale: stale.length,
     written,
     deleted,
     dryRun,
     errors,
     missingTuples: missing,
     orphanedTuples: orphaned,
+    staleTuples: stale,
   };
 }
 
 /**
  * Start the background structural reconciler: run once at boot to repair any
- * drift accumulated while down, then periodically. Add-only (never deletes).
+ * drift accumulated while down, then periodically. Adds missing tuples and
+ * removes stale project tuples; never removes any other orphan.
  */
 export function startStructuralReconciler(): void {
   if (!isAuthzEnabled()) return;
