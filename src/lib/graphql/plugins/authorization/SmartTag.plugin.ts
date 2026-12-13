@@ -69,6 +69,9 @@ const SmartTagPlugin = jsonPgSmartTags({
       user: {
         attribute: {
           email: { tags: { behavior: "-*" } },
+          // The account's link to its sign-in, written only when the account
+          // is provisioned; a writable one would let a user rebind their row
+          identity_provider_id: { tags: { behavior: "-attribute:update" } },
         },
       },
       // Tenant and parent keys are fixed once a row exists. The update checks

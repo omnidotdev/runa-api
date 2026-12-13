@@ -8967,7 +8967,6 @@ input UpdateColumnInput {
 Represents an update to a `Column`. Fields that are set will be updated.
 """
 input ColumnPatch {
-  rowId: UUID
   title: String
   createdAt: Datetime
   updatedAt: Datetime
@@ -9018,9 +9017,7 @@ input UpdateEmojiInput {
 Represents an update to a `Emoji`. Fields that are set will be updated.
 """
 input EmojiPatch {
-  rowId: UUID
   emoji: String
-  userId: UUID
   createdAt: Datetime
   updatedAt: Datetime
 }
@@ -9067,7 +9064,6 @@ input UpdateLabelInput {
 Represents an update to a `Label`. Fields that are set will be updated.
 """
 input LabelPatch {
-  rowId: UUID
   name: String
   color: String
   createdAt: Datetime
@@ -9117,8 +9113,6 @@ input UpdateNotificationPreferenceInput {
 Represents an update to a `NotificationPreference`. Fields that are set will be updated.
 """
 input NotificationPreferencePatch {
-  rowId: UUID
-  userId: UUID
   emailTaskAssigned: Boolean
   createdAt: Datetime
   updatedAt: Datetime
@@ -9168,10 +9162,8 @@ input UpdatePostInput {
 
 """Represents an update to a `Post`. Fields that are set will be updated."""
 input PostPatch {
-  rowId: UUID
   title: String
   description: String
-  authorId: UUID
   createdAt: Datetime
   updatedAt: Datetime
 }
@@ -9218,7 +9210,6 @@ input UpdateProjectInput {
 Represents an update to a `Project`. Fields that are set will be updated.
 """
 input ProjectPatch {
-  rowId: UUID
   name: String
   description: String
   prefix: String
@@ -9277,7 +9268,6 @@ input UpdateProjectColumnInput {
 Represents an update to a `ProjectColumn`. Fields that are set will be updated.
 """
 input ProjectColumnPatch {
-  rowId: UUID
   icon: String
   title: String
   index: String
@@ -9327,7 +9317,6 @@ input UpdateProjectLinkInput {
 Represents an update to a `ProjectLink`. Fields that are set will be updated.
 """
 input ProjectLinkPatch {
-  rowId: UUID
   url: String
   title: String
   order: Int
@@ -9377,7 +9366,6 @@ input UpdateSettingInput {
 Represents an update to a `Setting`. Fields that are set will be updated.
 """
 input SettingPatch {
-  rowId: UUID
   createdAt: Datetime
   updatedAt: Datetime
   viewMode: String
@@ -9423,11 +9411,9 @@ input UpdateTaskInput {
 
 """Represents an update to a `Task`. Fields that are set will be updated."""
 input TaskPatch {
-  rowId: UUID
   content: String
   description: String
   priority: String
-  authorId: UUID
   columnId: UUID
   dueDate: Datetime
   createdAt: Datetime
@@ -9478,8 +9464,6 @@ input UpdateUserInput {
 
 """Represents an update to a `User`. Fields that are set will be updated."""
 input UserPatch {
-  rowId: UUID
-  identityProviderId: UUID
   name: String
   avatarUrl: String
   createdAt: Datetime
@@ -9528,9 +9512,6 @@ input UpdateUserPreferenceInput {
 Represents an update to a `UserPreference`. Fields that are set will be updated.
 """
 input UserPreferencePatch {
-  rowId: UUID
-  userId: UUID
-  projectId: UUID
   hiddenColumnIds: [String]
   createdAt: Datetime
   updatedAt: Datetime

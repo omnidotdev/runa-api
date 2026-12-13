@@ -1,23 +1,33 @@
 import { EXPORTABLE } from "graphile-export";
-import { context, sideEffect } from "postgraphile/grafast";
+import { context, lambda, sideEffect } from "postgraphile/grafast";
 import { wrapPlans } from "postgraphile/utils";
 
 import { checkPermission } from "lib/authz";
 
+import type { PgInsertSingleStep } from "@dataplan/pg";
 import type { InsertPost } from "lib/db/schema";
+import type { ObjectStep } from "postgraphile/grafast";
 import type { PlanWrapperFn } from "postgraphile/utils";
 import type { MutationScope } from "./types";
 
 /**
  * Validate post (comment) permissions via PDP.
  *
- * - Create: Member permission on project required
+ * - Create: Member permission on project required, and the author is the
+ *   caller (stamped when the input names none)
  * - Update: Member permission on project required
  * - Delete: Member permission on project required
  */
 const validatePermissions = (propName: string, scope: MutationScope) =>
   EXPORTABLE(
-    (context, sideEffect, checkPermission, propName, scope): PlanWrapperFn =>
+    (
+      context,
+      lambda,
+      sideEffect,
+      checkPermission,
+      propName,
+      scope,
+    ): PlanWrapperFn =>
       (plan, _, fieldArgs) => {
         const $input = fieldArgs.getRaw(["input", propName]);
         const $observer = context().get("observer");
@@ -32,7 +42,12 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
             if (!accessToken) throw new Error("Unauthorized");
 
             if (scope === "create") {
-              const taskId = (input as InsertPost).taskId;
+              const { taskId, authorId } = input as InsertPost;
+
+              // A comment is written by its creator, never on someone's behalf
+              if (authorId !== undefined && authorId !== observer.id) {
+                throw new Error("Unauthorized");
+              }
 
               // Get task to find project for AuthZ check
               const task = await db.query.tasks.findFirst({
@@ -71,9 +86,25 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
           },
         );
 
-        return plan();
+        if (scope !== "create") return plan();
+
+        // Stamp the caller as author when the input names none (a named author
+        // was checked above to be the caller and is applied from the input).
+        // The step is planned first because the insert may not depend on a
+        // step created after it
+        const $author = lambda([$input, $observer], ([input, observer]) =>
+          (input as InsertPost | null)?.authorId === undefined
+            ? (observer?.id ?? null)
+            : undefined,
+        );
+        const $result = plan();
+        ($result as ObjectStep<{ result: PgInsertSingleStep }>)
+          .getStepForKey("result")
+          .set("author_id", $author);
+
+        return $result;
       },
-    [context, sideEffect, checkPermission, propName, scope],
+    [context, lambda, sideEffect, checkPermission, propName, scope],
   );
 
 /**
