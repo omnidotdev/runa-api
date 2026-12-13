@@ -3,7 +3,8 @@
  *
  * Accepts a single multipart file plus the target `taskId` (and optional
  * `postId` when the file was dropped into a comment), authorizes the uploader
- * against the task's project, enforces per-org storage limits, derives image
+ * against the task's project (a member who wrote the task or the comment, or an
+ * editor of the project), enforces per-org storage limits, derives image
  * thumbnails/placeholders, writes the bytes to object storage, and persists the
  * `attachment` row. Returns the created record.
  */
@@ -69,6 +70,7 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
       .select({
         projectId: tasks.projectId,
         organizationId: projects.organizationId,
+        authorId: tasks.authorId,
       })
       .from(tasks)
       .innerJoin(projects, eq(tasks.projectId, projects.id))
@@ -80,13 +82,13 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
       return { error: "Task not found" };
     }
 
-    // Editor permission on the project is required to attach (mirrors createTask)
+    // Member permission on the project is required to attach
     if (sub) {
       const allowed = await checkPermission(
         sub,
         "project",
         task.projectId,
-        "editor",
+        "member",
         token ?? "",
       );
       if (!allowed) {
@@ -97,15 +99,48 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
 
     // A file dropped into a comment must name a comment on this same task, so
     // an upload never attaches to a comment in another project or workspace
+    let commentAuthorId: string | null = null;
     if (postId) {
       const [post] = await dbPool
-        .select({ taskId: posts.taskId })
+        .select({ taskId: posts.taskId, authorId: posts.authorId })
         .from(posts)
         .where(eq(posts.id, postId))
         .limit(1);
       if (post?.taskId !== taskId) {
         set.status = 404;
         return { error: "Comment not found" };
+      }
+      commentAuthorId = post.authorId;
+    }
+
+    // Resolve the local uploader record (nullable: file survives user deletion)
+    // Full row (not just id) so the emitted event can carry the actor's name for
+    // the activity feed via `eventMeta`
+    const author = sub
+      ? await dbPool.query.users.findFirst({
+          where: eq(users.identityProviderId, sub),
+        })
+      : undefined;
+
+    // Attaching edits the task (or the comment it was dropped into): only the
+    // task's author, the comment's author, or an editor of the project (a
+    // workspace admin or owner), mirroring updateTask and updatePost
+    if (sub) {
+      const ownsTarget =
+        author != null &&
+        (task.authorId === author.id || commentAuthorId === author.id);
+      const allowed =
+        ownsTarget ||
+        (await checkPermission(
+          sub,
+          "project",
+          task.projectId,
+          "editor",
+          token ?? "",
+        ));
+      if (!allowed) {
+        set.status = 403;
+        return { error: "Forbidden" };
       }
     }
 
@@ -134,15 +169,6 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
       set.status = 413;
       return { error: "Workspace has reached its storage limit" };
     }
-
-    // Resolve the local uploader record (nullable: file survives user deletion)
-    // Full row (not just id) so the emitted event can carry the actor's name for
-    // the activity feed via `eventMeta`
-    const author = sub
-      ? await dbPool.query.users.findFirst({
-          where: eq(users.identityProviderId, sub),
-        })
-      : undefined;
 
     const buffer = Buffer.from(await file.arrayBuffer());
 

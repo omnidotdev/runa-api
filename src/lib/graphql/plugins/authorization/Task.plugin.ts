@@ -15,12 +15,16 @@ import type { MutationScope } from "./types";
 /**
  * Validate task permissions via PDP.
  *
- * - Create: Editor permission on project required (with tier limits); the
+ * - Create: Member permission on project required (with tier limits); the
  *   column must belong to the task's project, and the author is the caller
  *   (stamped when the input names none)
- * - Update: Editor permission on project required; a new project must be
- *   in the same workspace and a new column must belong to the task's project
- * - Delete: Editor permission on project required
+ * - Update: Member permission on project required, and the caller is the
+ *   author or an editor of the project (a workspace admin or owner). A move
+ *   to another project needs the same on the target project, which must be
+ *   in the same workspace, and a new column must belong to the project the
+ *   task ends up in
+ * - Delete: Member permission on project required, and the caller is the
+ *   author or an editor of the project (a workspace admin or owner)
  *
  * Note: Member tuples are synced to PDP by IDP (Gatekeeper), so we rely
  * entirely on PDP checks. No local member table fallback.
@@ -87,7 +91,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 observer.identityProviderId,
                 "project",
                 projectId,
-                "editor",
+                "member",
                 accessToken,
                 authzCache,
               );
@@ -133,36 +137,49 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               // Get task to find associated project for permission check
               const task = await db.query.tasks.findFirst({
                 where: (table, { eq }) => eq(table.id, input),
-                columns: { projectId: true },
+                columns: { projectId: true, authorId: true },
               });
               if (!task) throw new Error("Task not found");
 
-              const allowed = await checkPermission(
-                observer.identityProviderId,
-                "project",
-                task.projectId,
-                "editor",
-                accessToken,
-                authzCache,
-              );
-              if (!allowed) throw new Error("Unauthorized");
+              // Only the author edits, moves, or deletes their own task; anyone
+              // else must be an editor of the project (a workspace admin or
+              // owner). The member check comes first, so an author who has
+              // left the workspace can no longer touch their old tasks
+              const isAuthor = task.authorId === observer.id;
 
-              // Moving a task to another project (changing projectId) also
-              // requires editor on the TARGET project, and only within the same
+              const canWriteTaskIn = async (projectId: string) =>
+                (await checkPermission(
+                  observer.identityProviderId,
+                  "project",
+                  projectId,
+                  "member",
+                  accessToken,
+                  authzCache,
+                )) &&
+                (isAuthor ||
+                  (await checkPermission(
+                    observer.identityProviderId,
+                    "project",
+                    projectId,
+                    "editor",
+                    accessToken,
+                    authzCache,
+                  )));
+
+              if (!(await canWriteTaskIn(task.projectId))) {
+                throw new Error("Unauthorized");
+              }
+
+              // Moving a task to another project (changing projectId) needs the
+              // same right on the TARGET project, and only within the same
               // workspace (cross-org moves are rejected)
               const { projectId: targetProjectId, columnId: targetColumnId } =
                 (patch as { projectId?: string; columnId?: string } | null) ??
                 {};
               if (targetProjectId && targetProjectId !== task.projectId) {
-                const allowedTarget = await checkPermission(
-                  observer.identityProviderId,
-                  "project",
-                  targetProjectId,
-                  "editor",
-                  accessToken,
-                  authzCache,
-                );
-                if (!allowedTarget) throw new Error("Unauthorized");
+                if (!(await canWriteTaskIn(targetProjectId))) {
+                  throw new Error("Unauthorized");
+                }
 
                 const [sourceProject, targetProject] = await Promise.all([
                   db.query.projects.findFirst({
