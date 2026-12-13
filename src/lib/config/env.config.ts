@@ -130,8 +130,16 @@ export const isAuditEnabled = !!CHRONICLE_API_URL && !!CHRONICLE_SERVICE_KEY;
 // Startup warnings for optional integrations
 if (!BILLING_BASE_URL)
   console.warn("BILLING_BASE_URL not set, billing disabled");
-if (!AUTHZ_API_URL)
-  console.warn("AUTHZ_API_URL not set, authorization disabled");
+// Authorization fails closed in production: with no service to ask, every
+// permission check is denied (see lib/authz), so say so loudly
+if (!AUTHZ_API_URL && isProdEnv)
+  console.error(
+    "AUTHZ_API_URL not set in production, every permission check is denied until it is configured",
+  );
+else if (!AUTHZ_API_URL)
+  console.warn(
+    "AUTHZ_API_URL not set, authorization disabled (every permission check is allowed outside production)",
+  );
 if (!VORTEX_API_URL)
   console.warn("VORTEX_API_URL not set, event streaming disabled");
 if (!VORTEX_API_KEY)

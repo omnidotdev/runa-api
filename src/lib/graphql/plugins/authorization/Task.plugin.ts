@@ -14,7 +14,8 @@ import type { MutationScope } from "./types";
  * Validate task permissions via PDP.
  *
  * - Create: Editor permission on project required (with tier limits)
- * - Update: Editor permission on project required
+ * - Update: Editor permission on project required; a new project must be
+ *   in the same workspace and a new column must belong to the task's project
  * - Delete: Editor permission on project required
  *
  * Note: Member tuples are synced to PDP by IDP (Gatekeeper), so we rely
@@ -129,8 +130,9 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               // Moving a task to another project (changing projectId) also
               // requires editor on the TARGET project, and only within the same
               // workspace (cross-org moves are rejected)
-              const targetProjectId = (patch as { projectId?: string } | null)
-                ?.projectId;
+              const { projectId: targetProjectId, columnId: targetColumnId } =
+                (patch as { projectId?: string; columnId?: string } | null) ??
+                {};
               if (targetProjectId && targetProjectId !== task.projectId) {
                 const allowedTarget = await checkPermission(
                   observer.identityProviderId,
@@ -159,6 +161,17 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                   throw new Error(
                     "Cannot move a task to a different workspace",
                   );
+                }
+              }
+
+              // A task's column must belong to the project the task ends up in
+              if (targetColumnId) {
+                const column = await db.query.columns.findFirst({
+                  where: (table, { eq }) => eq(table.id, targetColumnId),
+                  columns: { projectId: true },
+                });
+                if (column?.projectId !== (targetProjectId ?? task.projectId)) {
+                  throw new Error("Column not found");
                 }
               }
             }

@@ -8692,52 +8692,6 @@ input ProjectColumnInput {
   updatedAt: Datetime
 }
 
-"""The output of our create `ProjectLabel` mutation."""
-type CreateProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectLabel` that was created by this mutation."""
-  projectLabel: ProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectLabel`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering `ProjectLabel`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the create `ProjectLabel` mutation."""
-input CreateProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The `ProjectLabel` to be created by this mutation."""
-  projectLabel: ProjectLabelInput!
-}
-
-"""An input for mutations affecting `ProjectLabel`"""
-input ProjectLabelInput {
-  rowId: UUID
-  name: String!
-  color: String!
-  icon: String
-  organizationId: String!
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """The output of our create `ProjectLink` mutation."""
 type CreateProjectLinkPayload {
   """
@@ -8782,96 +8736,6 @@ input ProjectLinkInput {
   order: Int
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""The output of our create `ProjectProjectLabel` mutation."""
-type CreateProjectProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectProjectLabel` that was created by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectProjectLabel`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering `ProjectProjectLabel`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the create `ProjectProjectLabel` mutation."""
-input CreateProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The `ProjectProjectLabel` to be created by this mutation."""
-  projectProjectLabel: ProjectProjectLabelInput!
-}
-
-"""An input for mutations affecting `ProjectProjectLabel`"""
-input ProjectProjectLabelInput {
-  projectId: UUID!
-  projectLabelId: UUID!
-  createdAt: Datetime
-}
-
-"""The output of our create `Setting` mutation."""
-type CreateSettingPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Setting` that was created by this mutation."""
-  setting: Setting
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Setting`. May be used by Relay 1."""
-  settingEdge(
-    """The method to use when ordering `Setting`."""
-    orderBy: [SettingOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): SettingEdge
-}
-
-"""All input for the create `Setting` mutation."""
-input CreateSettingInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The `Setting` to be created by this mutation."""
-  setting: SettingInput!
-}
-
-"""An input for mutations affecting `Setting`"""
-input SettingInput {
-  rowId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  viewMode: String
-  billingAccountId: String
-  organizationId: String!
-  subscriptionId: String
-  deletedAt: Datetime
-  deletionReason: String
 }
 
 """The output of our create `Task` mutation."""
@@ -9061,75 +8925,6 @@ input UserPreferenceInput {
   pinOrder: Int
 }
 
-"""The output of our update `Assignee` mutation."""
-type UpdateAssigneePayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Assignee` that was updated by this mutation."""
-  assignee: Assignee
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Assignee`. May be used by Relay 1."""
-  assigneeEdge(
-    """The method to use when ordering `Assignee`."""
-    orderBy: [AssigneeOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): AssigneeEdge
-}
-
-"""All input for the `updateAssigneeById` mutation."""
-input UpdateAssigneeByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Assignee` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `Assignee` being updated.
-  """
-  patch: AssigneePatch!
-}
-
-"""
-Represents an update to a `Assignee`. Fields that are set will be updated.
-"""
-input AssigneePatch {
-  userId: UUID
-  taskId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  deletedAt: Datetime
-}
-
-"""All input for the `updateAssignee` mutation."""
-input UpdateAssigneeInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  taskId: UUID!
-  userId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Assignee` being updated.
-  """
-  patch: AssigneePatch!
-}
-
 """The output of our update `Column` mutation."""
 type UpdateColumnPayload {
   """
@@ -9153,39 +8948,6 @@ type UpdateColumnPayload {
   ): ColumnEdge
 }
 
-"""All input for the `updateColumnById` mutation."""
-input UpdateColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Column` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `Column` being updated.
-  """
-  patch: ColumnPatch!
-}
-
-"""
-Represents an update to a `Column`. Fields that are set will be updated.
-"""
-input ColumnPatch {
-  rowId: UUID
-  title: String
-  projectId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  index: String
-  icon: String
-  isDone: Boolean
-}
-
 """All input for the `updateColumn` mutation."""
 input UpdateColumnInput {
   """
@@ -9199,6 +8961,19 @@ input UpdateColumnInput {
   An object where the defined keys will be set on the `Column` being updated.
   """
   patch: ColumnPatch!
+}
+
+"""
+Represents an update to a `Column`. Fields that are set will be updated.
+"""
+input ColumnPatch {
+  rowId: UUID
+  title: String
+  createdAt: Datetime
+  updatedAt: Datetime
+  index: String
+  icon: String
+  isDone: Boolean
 }
 
 """The output of our update `Emoji` mutation."""
@@ -9224,37 +8999,6 @@ type UpdateEmojiPayload {
   ): EmojiEdge
 }
 
-"""All input for the `updateEmojiById` mutation."""
-input UpdateEmojiByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Emoji` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `Emoji` being updated.
-  """
-  patch: EmojiPatch!
-}
-
-"""
-Represents an update to a `Emoji`. Fields that are set will be updated.
-"""
-input EmojiPatch {
-  rowId: UUID
-  emoji: String
-  postId: UUID
-  userId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the `updateEmoji` mutation."""
 input UpdateEmojiInput {
   """
@@ -9268,6 +9012,17 @@ input UpdateEmojiInput {
   An object where the defined keys will be set on the `Emoji` being updated.
   """
   patch: EmojiPatch!
+}
+
+"""
+Represents an update to a `Emoji`. Fields that are set will be updated.
+"""
+input EmojiPatch {
+  rowId: UUID
+  emoji: String
+  userId: UUID
+  createdAt: Datetime
+  updatedAt: Datetime
 }
 
 """The output of our update `Label` mutation."""
@@ -9293,18 +9048,14 @@ type UpdateLabelPayload {
   ): LabelEdge
 }
 
-"""All input for the `updateLabelById` mutation."""
-input UpdateLabelByIdInput {
+"""All input for the `updateLabel` mutation."""
+input UpdateLabelInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Label` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `Label` being updated.
@@ -9319,26 +9070,9 @@ input LabelPatch {
   rowId: UUID
   name: String
   color: String
-  projectId: UUID
   createdAt: Datetime
   updatedAt: Datetime
   icon: String
-  organizationId: String
-}
-
-"""All input for the `updateLabel` mutation."""
-input UpdateLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Label` being updated.
-  """
-  patch: LabelPatch!
 }
 
 """The output of our update `NotificationPreference` mutation."""
@@ -9364,18 +9098,14 @@ type UpdateNotificationPreferencePayload {
   ): NotificationPreferenceEdge
 }
 
-"""All input for the `updateNotificationPreferenceById` mutation."""
-input UpdateNotificationPreferenceByIdInput {
+"""All input for the `updateNotificationPreference` mutation."""
+input UpdateNotificationPreferenceInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `NotificationPreference` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `NotificationPreference` being updated.
@@ -9396,21 +9126,6 @@ input NotificationPreferencePatch {
   emailTaskComment: Boolean
   emailTaskMention: Boolean
   emailTaskMoved: Boolean
-}
-
-"""All input for the `updateNotificationPreference` mutation."""
-input UpdateNotificationPreferenceInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `NotificationPreference` being updated.
-  """
-  patch: NotificationPreferencePatch!
 }
 
 """The output of our update `Post` mutation."""
@@ -9436,36 +9151,6 @@ type UpdatePostPayload {
   ): PostEdge
 }
 
-"""All input for the `updatePostById` mutation."""
-input UpdatePostByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Post` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `Post` being updated.
-  """
-  patch: PostPatch!
-}
-
-"""Represents an update to a `Post`. Fields that are set will be updated."""
-input PostPatch {
-  rowId: UUID
-  title: String
-  description: String
-  authorId: UUID
-  taskId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the `updatePost` mutation."""
 input UpdatePostInput {
   """
@@ -9479,6 +9164,16 @@ input UpdatePostInput {
   An object where the defined keys will be set on the `Post` being updated.
   """
   patch: PostPatch!
+}
+
+"""Represents an update to a `Post`. Fields that are set will be updated."""
+input PostPatch {
+  rowId: UUID
+  title: String
+  description: String
+  authorId: UUID
+  createdAt: Datetime
+  updatedAt: Datetime
 }
 
 """The output of our update `Project` mutation."""
@@ -9504,18 +9199,14 @@ type UpdateProjectPayload {
   ): ProjectEdge
 }
 
-"""All input for the `updateProjectById` mutation."""
-input UpdateProjectByIdInput {
+"""All input for the `updateProject` mutation."""
+input UpdateProjectInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Project` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `Project` being updated.
@@ -9531,7 +9222,6 @@ input ProjectPatch {
   name: String
   description: String
   prefix: String
-  organizationId: String
   createdAt: Datetime
   updatedAt: Datetime
   projectColumnId: UUID
@@ -9543,21 +9233,6 @@ input ProjectPatch {
   image: String
   background: JSON
   imageLqip: String
-}
-
-"""All input for the `updateProject` mutation."""
-input UpdateProjectInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Project` being updated.
-  """
-  patch: ProjectPatch!
 }
 
 """The output of our update `ProjectColumn` mutation."""
@@ -9583,38 +9258,6 @@ type UpdateProjectColumnPayload {
   ): ProjectColumnEdge
 }
 
-"""All input for the `updateProjectColumnById` mutation."""
-input UpdateProjectColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectColumn` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `ProjectColumn` being updated.
-  """
-  patch: ProjectColumnPatch!
-}
-
-"""
-Represents an update to a `ProjectColumn`. Fields that are set will be updated.
-"""
-input ProjectColumnPatch {
-  rowId: UUID
-  icon: String
-  title: String
-  organizationId: String
-  index: String
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the `updateProjectColumn` mutation."""
 input UpdateProjectColumnInput {
   """
@@ -9630,74 +9273,16 @@ input UpdateProjectColumnInput {
   patch: ProjectColumnPatch!
 }
 
-"""The output of our update `ProjectLabel` mutation."""
-type UpdateProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectLabel` that was updated by this mutation."""
-  projectLabel: ProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectLabel`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering `ProjectLabel`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the `updateProjectLabelById` mutation."""
-input UpdateProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectLabel` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `ProjectLabel` being updated.
-  """
-  patch: ProjectLabelPatch!
-}
-
 """
-Represents an update to a `ProjectLabel`. Fields that are set will be updated.
+Represents an update to a `ProjectColumn`. Fields that are set will be updated.
 """
-input ProjectLabelPatch {
+input ProjectColumnPatch {
   rowId: UUID
-  name: String
-  color: String
   icon: String
-  organizationId: String
+  title: String
+  index: String
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""All input for the `updateProjectLabel` mutation."""
-input UpdateProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `ProjectLabel` being updated.
-  """
-  patch: ProjectLabelPatch!
 }
 
 """The output of our update `ProjectLink` mutation."""
@@ -9723,38 +9308,6 @@ type UpdateProjectLinkPayload {
   ): ProjectLinkEdge
 }
 
-"""All input for the `updateProjectLinkById` mutation."""
-input UpdateProjectLinkByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectLink` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `ProjectLink` being updated.
-  """
-  patch: ProjectLinkPatch!
-}
-
-"""
-Represents an update to a `ProjectLink`. Fields that are set will be updated.
-"""
-input ProjectLinkPatch {
-  rowId: UUID
-  projectId: UUID
-  url: String
-  title: String
-  order: Int
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the `updateProjectLink` mutation."""
 input UpdateProjectLinkInput {
   """
@@ -9770,71 +9323,16 @@ input UpdateProjectLinkInput {
   patch: ProjectLinkPatch!
 }
 
-"""The output of our update `ProjectProjectLabel` mutation."""
-type UpdateProjectProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectProjectLabel` that was updated by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectProjectLabel`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering `ProjectProjectLabel`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the `updateProjectProjectLabelById` mutation."""
-input UpdateProjectProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectProjectLabel` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `ProjectProjectLabel` being updated.
-  """
-  patch: ProjectProjectLabelPatch!
-}
-
 """
-Represents an update to a `ProjectProjectLabel`. Fields that are set will be updated.
+Represents an update to a `ProjectLink`. Fields that are set will be updated.
 """
-input ProjectProjectLabelPatch {
-  projectId: UUID
-  projectLabelId: UUID
+input ProjectLinkPatch {
+  rowId: UUID
+  url: String
+  title: String
+  order: Int
   createdAt: Datetime
-}
-
-"""All input for the `updateProjectProjectLabel` mutation."""
-input UpdateProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  projectId: UUID!
-  projectLabelId: UUID!
-
-  """
-  An object where the defined keys will be set on the `ProjectProjectLabel` being updated.
-  """
-  patch: ProjectProjectLabelPatch!
+  updatedAt: Datetime
 }
 
 """The output of our update `Setting` mutation."""
@@ -9860,18 +9358,14 @@ type UpdateSettingPayload {
   ): SettingEdge
 }
 
-"""All input for the `updateSettingById` mutation."""
-input UpdateSettingByIdInput {
+"""All input for the `updateSetting` mutation."""
+input UpdateSettingInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Setting` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `Setting` being updated.
@@ -9887,26 +9381,6 @@ input SettingPatch {
   createdAt: Datetime
   updatedAt: Datetime
   viewMode: String
-  billingAccountId: String
-  organizationId: String
-  subscriptionId: String
-  deletedAt: Datetime
-  deletionReason: String
-}
-
-"""All input for the `updateSetting` mutation."""
-input UpdateSettingInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Setting` being updated.
-  """
-  patch: SettingPatch!
 }
 
 """The output of our update `Task` mutation."""
@@ -9932,18 +9406,14 @@ type UpdateTaskPayload {
   ): TaskEdge
 }
 
-"""All input for the `updateTaskById` mutation."""
-input UpdateTaskByIdInput {
+"""All input for the `updateTask` mutation."""
+input UpdateTaskInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Task` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `Task` being updated.
@@ -9966,89 +9436,6 @@ input TaskPatch {
   projectId: UUID
   number: Int
   dueHasTime: Boolean
-}
-
-"""All input for the `updateTask` mutation."""
-input UpdateTaskInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `Task` being updated.
-  """
-  patch: TaskPatch!
-}
-
-"""The output of our update `TaskLabel` mutation."""
-type UpdateTaskLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `TaskLabel` that was updated by this mutation."""
-  taskLabel: TaskLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `TaskLabel`. May be used by Relay 1."""
-  taskLabelEdge(
-    """The method to use when ordering `TaskLabel`."""
-    orderBy: [TaskLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): TaskLabelEdge
-}
-
-"""All input for the `updateTaskLabelById` mutation."""
-input UpdateTaskLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `TaskLabel` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the `TaskLabel` being updated.
-  """
-  patch: TaskLabelPatch!
-}
-
-"""
-Represents an update to a `TaskLabel`. Fields that are set will be updated.
-"""
-input TaskLabelPatch {
-  taskId: UUID
-  labelId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
-"""All input for the `updateTaskLabel` mutation."""
-input UpdateTaskLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  taskId: UUID!
-  labelId: UUID!
-
-  """
-  An object where the defined keys will be set on the `TaskLabel` being updated.
-  """
-  patch: TaskLabelPatch!
 }
 
 """The output of our update `User` mutation."""
@@ -10074,18 +9461,14 @@ type UpdateUserPayload {
   ): UserEdge
 }
 
-"""All input for the `updateUserById` mutation."""
-input UpdateUserByIdInput {
+"""All input for the `updateUser` mutation."""
+input UpdateUserInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `User` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `User` being updated.
@@ -10101,21 +9484,6 @@ input UserPatch {
   avatarUrl: String
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""All input for the `updateUser` mutation."""
-input UpdateUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `User` being updated.
-  """
-  patch: UserPatch!
 }
 
 """The output of our update `UserPreference` mutation."""
@@ -10141,18 +9509,14 @@ type UpdateUserPreferencePayload {
   ): UserPreferenceEdge
 }
 
-"""All input for the `updateUserPreferenceById` mutation."""
-input UpdateUserPreferenceByIdInput {
+"""All input for the `updateUserPreference` mutation."""
+input UpdateUserPreferenceInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `UserPreference` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the `UserPreference` being updated.
@@ -10172,21 +9536,6 @@ input UserPreferencePatch {
   updatedAt: Datetime
   viewMode: String
   pinOrder: Int
-}
-
-"""All input for the `updateUserPreference` mutation."""
-input UpdateUserPreferenceInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the `UserPreference` being updated.
-  """
-  patch: UserPreferencePatch!
 }
 
 """The output of our delete `Assignee` mutation."""
@@ -10211,20 +9560,6 @@ type DeleteAssigneePayload {
     """The method to use when ordering `Assignee`."""
     orderBy: [AssigneeOrderBy!]! = [PRIMARY_KEY_ASC]
   ): AssigneeEdge
-}
-
-"""All input for the `deleteAssigneeById` mutation."""
-input DeleteAssigneeByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Assignee` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteAssignee` mutation."""
@@ -10262,20 +9597,6 @@ type DeleteColumnPayload {
   ): ColumnEdge
 }
 
-"""All input for the `deleteColumnById` mutation."""
-input DeleteColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Column` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deleteColumn` mutation."""
 input DeleteColumnInput {
   """
@@ -10308,20 +9629,6 @@ type DeleteEmojiPayload {
     """The method to use when ordering `Emoji`."""
     orderBy: [EmojiOrderBy!]! = [PRIMARY_KEY_ASC]
   ): EmojiEdge
-}
-
-"""All input for the `deleteEmojiById` mutation."""
-input DeleteEmojiByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Emoji` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteEmoji` mutation."""
@@ -10358,20 +9665,6 @@ type DeleteLabelPayload {
   ): LabelEdge
 }
 
-"""All input for the `deleteLabelById` mutation."""
-input DeleteLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Label` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deleteLabel` mutation."""
 input DeleteLabelInput {
   """
@@ -10404,20 +9697,6 @@ type DeleteNotificationPreferencePayload {
     """The method to use when ordering `NotificationPreference`."""
     orderBy: [NotificationPreferenceOrderBy!]! = [PRIMARY_KEY_ASC]
   ): NotificationPreferenceEdge
-}
-
-"""All input for the `deleteNotificationPreferenceById` mutation."""
-input DeleteNotificationPreferenceByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `NotificationPreference` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteNotificationPreference` mutation."""
@@ -10454,20 +9733,6 @@ type DeletePostPayload {
   ): PostEdge
 }
 
-"""All input for the `deletePostById` mutation."""
-input DeletePostByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Post` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deletePost` mutation."""
 input DeletePostInput {
   """
@@ -10500,20 +9765,6 @@ type DeleteProjectPayload {
     """The method to use when ordering `Project`."""
     orderBy: [ProjectOrderBy!]! = [PRIMARY_KEY_ASC]
   ): ProjectEdge
-}
-
-"""All input for the `deleteProjectById` mutation."""
-input DeleteProjectByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Project` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteProject` mutation."""
@@ -10550,70 +9801,8 @@ type DeleteProjectColumnPayload {
   ): ProjectColumnEdge
 }
 
-"""All input for the `deleteProjectColumnById` mutation."""
-input DeleteProjectColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectColumn` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deleteProjectColumn` mutation."""
 input DeleteProjectColumnInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-}
-
-"""The output of our delete `ProjectLabel` mutation."""
-type DeleteProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectLabel` that was deleted by this mutation."""
-  projectLabel: ProjectLabel
-  deletedProjectLabelId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectLabel`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering `ProjectLabel`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the `deleteProjectLabelById` mutation."""
-input DeleteProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectLabel` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the `deleteProjectLabel` mutation."""
-input DeleteProjectLabelInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -10646,119 +9835,8 @@ type DeleteProjectLinkPayload {
   ): ProjectLinkEdge
 }
 
-"""All input for the `deleteProjectLinkById` mutation."""
-input DeleteProjectLinkByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectLink` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deleteProjectLink` mutation."""
 input DeleteProjectLinkInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-}
-
-"""The output of our delete `ProjectProjectLabel` mutation."""
-type DeleteProjectProjectLabelPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `ProjectProjectLabel` that was deleted by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-  deletedProjectProjectLabelId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `ProjectProjectLabel`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering `ProjectProjectLabel`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the `deleteProjectProjectLabelById` mutation."""
-input DeleteProjectProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `ProjectProjectLabel` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the `deleteProjectProjectLabel` mutation."""
-input DeleteProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  projectId: UUID!
-  projectLabelId: UUID!
-}
-
-"""The output of our delete `Setting` mutation."""
-type DeleteSettingPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Setting` that was deleted by this mutation."""
-  setting: Setting
-  deletedSettingId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Setting`. May be used by Relay 1."""
-  settingEdge(
-    """The method to use when ordering `Setting`."""
-    orderBy: [SettingOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): SettingEdge
-}
-
-"""All input for the `deleteSettingById` mutation."""
-input DeleteSettingByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Setting` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the `deleteSetting` mutation."""
-input DeleteSettingInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -10789,20 +9867,6 @@ type DeleteTaskPayload {
     """The method to use when ordering `Task`."""
     orderBy: [TaskOrderBy!]! = [PRIMARY_KEY_ASC]
   ): TaskEdge
-}
-
-"""All input for the `deleteTaskById` mutation."""
-input DeleteTaskByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `Task` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteTask` mutation."""
@@ -10837,20 +9901,6 @@ type DeleteTaskLabelPayload {
     """The method to use when ordering `TaskLabel`."""
     orderBy: [TaskLabelOrderBy!]! = [PRIMARY_KEY_ASC]
   ): TaskLabelEdge
-}
-
-"""All input for the `deleteTaskLabelById` mutation."""
-input DeleteTaskLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `TaskLabel` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteTaskLabel` mutation."""
@@ -10888,20 +9938,6 @@ type DeleteUserPayload {
   ): UserEdge
 }
 
-"""All input for the `deleteUserById` mutation."""
-input DeleteUserByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `User` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the `deleteUser` mutation."""
 input DeleteUserInput {
   """
@@ -10934,20 +9970,6 @@ type DeleteUserPreferencePayload {
     """The method to use when ordering `UserPreference`."""
     orderBy: [UserPreferenceOrderBy!]! = [PRIMARY_KEY_ASC]
   ): UserPreferenceEdge
-}
-
-"""All input for the `deleteUserPreferenceById` mutation."""
-input DeleteUserPreferenceByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique `ID` which will identify a single `UserPreference` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the `deleteUserPreference` mutation."""
@@ -12103,14 +11125,6 @@ type Mutation {
     input: CreateProjectColumnInput!
   ): CreateProjectColumnPayload
 
-  """Creates a single `ProjectLabel`."""
-  createProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateProjectLabelInput!
-  ): CreateProjectLabelPayload
-
   """Creates a single `ProjectLink`."""
   createProjectLink(
     """
@@ -12118,22 +11132,6 @@ type Mutation {
     """
     input: CreateProjectLinkInput!
   ): CreateProjectLinkPayload
-
-  """Creates a single `ProjectProjectLabel`."""
-  createProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateProjectProjectLabelInput!
-  ): CreateProjectProjectLabelPayload
-
-  """Creates a single `Setting`."""
-  createSetting(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateSettingInput!
-  ): CreateSettingPayload
 
   """Creates a single `Task`."""
   createTask(
@@ -12167,30 +11165,6 @@ type Mutation {
     input: CreateUserPreferenceInput!
   ): CreateUserPreferencePayload
 
-  """Updates a single `Assignee` using its globally unique id and a patch."""
-  updateAssigneeById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateAssigneeByIdInput!
-  ): UpdateAssigneePayload
-
-  """Updates a single `Assignee` using a unique key and a patch."""
-  updateAssignee(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateAssigneeInput!
-  ): UpdateAssigneePayload
-
-  """Updates a single `Column` using its globally unique id and a patch."""
-  updateColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateColumnByIdInput!
-  ): UpdateColumnPayload
-
   """Updates a single `Column` using a unique key and a patch."""
   updateColumn(
     """
@@ -12198,14 +11172,6 @@ type Mutation {
     """
     input: UpdateColumnInput!
   ): UpdateColumnPayload
-
-  """Updates a single `Emoji` using its globally unique id and a patch."""
-  updateEmojiById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateEmojiByIdInput!
-  ): UpdateEmojiPayload
 
   """Updates a single `Emoji` using a unique key and a patch."""
   updateEmoji(
@@ -12215,14 +11181,6 @@ type Mutation {
     input: UpdateEmojiInput!
   ): UpdateEmojiPayload
 
-  """Updates a single `Label` using its globally unique id and a patch."""
-  updateLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateLabelByIdInput!
-  ): UpdateLabelPayload
-
   """Updates a single `Label` using a unique key and a patch."""
   updateLabel(
     """
@@ -12230,16 +11188,6 @@ type Mutation {
     """
     input: UpdateLabelInput!
   ): UpdateLabelPayload
-
-  """
-  Updates a single `NotificationPreference` using its globally unique id and a patch.
-  """
-  updateNotificationPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateNotificationPreferenceByIdInput!
-  ): UpdateNotificationPreferencePayload
 
   """
   Updates a single `NotificationPreference` using a unique key and a patch.
@@ -12251,14 +11199,6 @@ type Mutation {
     input: UpdateNotificationPreferenceInput!
   ): UpdateNotificationPreferencePayload
 
-  """Updates a single `Post` using its globally unique id and a patch."""
-  updatePostById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdatePostByIdInput!
-  ): UpdatePostPayload
-
   """Updates a single `Post` using a unique key and a patch."""
   updatePost(
     """
@@ -12266,14 +11206,6 @@ type Mutation {
     """
     input: UpdatePostInput!
   ): UpdatePostPayload
-
-  """Updates a single `Project` using its globally unique id and a patch."""
-  updateProjectById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectByIdInput!
-  ): UpdateProjectPayload
 
   """Updates a single `Project` using a unique key and a patch."""
   updateProject(
@@ -12283,16 +11215,6 @@ type Mutation {
     input: UpdateProjectInput!
   ): UpdateProjectPayload
 
-  """
-  Updates a single `ProjectColumn` using its globally unique id and a patch.
-  """
-  updateProjectColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectColumnByIdInput!
-  ): UpdateProjectColumnPayload
-
   """Updates a single `ProjectColumn` using a unique key and a patch."""
   updateProjectColumn(
     """
@@ -12300,34 +11222,6 @@ type Mutation {
     """
     input: UpdateProjectColumnInput!
   ): UpdateProjectColumnPayload
-
-  """
-  Updates a single `ProjectLabel` using its globally unique id and a patch.
-  """
-  updateProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLabelByIdInput!
-  ): UpdateProjectLabelPayload
-
-  """Updates a single `ProjectLabel` using a unique key and a patch."""
-  updateProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLabelInput!
-  ): UpdateProjectLabelPayload
-
-  """
-  Updates a single `ProjectLink` using its globally unique id and a patch.
-  """
-  updateProjectLinkById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLinkByIdInput!
-  ): UpdateProjectLinkPayload
 
   """Updates a single `ProjectLink` using a unique key and a patch."""
   updateProjectLink(
@@ -12337,32 +11231,6 @@ type Mutation {
     input: UpdateProjectLinkInput!
   ): UpdateProjectLinkPayload
 
-  """
-  Updates a single `ProjectProjectLabel` using its globally unique id and a patch.
-  """
-  updateProjectProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectProjectLabelByIdInput!
-  ): UpdateProjectProjectLabelPayload
-
-  """Updates a single `ProjectProjectLabel` using a unique key and a patch."""
-  updateProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectProjectLabelInput!
-  ): UpdateProjectProjectLabelPayload
-
-  """Updates a single `Setting` using its globally unique id and a patch."""
-  updateSettingById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateSettingByIdInput!
-  ): UpdateSettingPayload
-
   """Updates a single `Setting` using a unique key and a patch."""
   updateSetting(
     """
@@ -12370,14 +11238,6 @@ type Mutation {
     """
     input: UpdateSettingInput!
   ): UpdateSettingPayload
-
-  """Updates a single `Task` using its globally unique id and a patch."""
-  updateTaskById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskByIdInput!
-  ): UpdateTaskPayload
 
   """Updates a single `Task` using a unique key and a patch."""
   updateTask(
@@ -12387,30 +11247,6 @@ type Mutation {
     input: UpdateTaskInput!
   ): UpdateTaskPayload
 
-  """Updates a single `TaskLabel` using its globally unique id and a patch."""
-  updateTaskLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskLabelByIdInput!
-  ): UpdateTaskLabelPayload
-
-  """Updates a single `TaskLabel` using a unique key and a patch."""
-  updateTaskLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskLabelInput!
-  ): UpdateTaskLabelPayload
-
-  """Updates a single `User` using its globally unique id and a patch."""
-  updateUserById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateUserByIdInput!
-  ): UpdateUserPayload
-
   """Updates a single `User` using a unique key and a patch."""
   updateUser(
     """
@@ -12418,16 +11254,6 @@ type Mutation {
     """
     input: UpdateUserInput!
   ): UpdateUserPayload
-
-  """
-  Updates a single `UserPreference` using its globally unique id and a patch.
-  """
-  updateUserPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateUserPreferenceByIdInput!
-  ): UpdateUserPreferencePayload
 
   """Updates a single `UserPreference` using a unique key and a patch."""
   updateUserPreference(
@@ -12437,14 +11263,6 @@ type Mutation {
     input: UpdateUserPreferenceInput!
   ): UpdateUserPreferencePayload
 
-  """Deletes a single `Assignee` using its globally unique id."""
-  deleteAssigneeById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteAssigneeByIdInput!
-  ): DeleteAssigneePayload
-
   """Deletes a single `Assignee` using a unique key."""
   deleteAssignee(
     """
@@ -12452,14 +11270,6 @@ type Mutation {
     """
     input: DeleteAssigneeInput!
   ): DeleteAssigneePayload
-
-  """Deletes a single `Column` using its globally unique id."""
-  deleteColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteColumnByIdInput!
-  ): DeleteColumnPayload
 
   """Deletes a single `Column` using a unique key."""
   deleteColumn(
@@ -12469,14 +11279,6 @@ type Mutation {
     input: DeleteColumnInput!
   ): DeleteColumnPayload
 
-  """Deletes a single `Emoji` using its globally unique id."""
-  deleteEmojiById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteEmojiByIdInput!
-  ): DeleteEmojiPayload
-
   """Deletes a single `Emoji` using a unique key."""
   deleteEmoji(
     """
@@ -12484,14 +11286,6 @@ type Mutation {
     """
     input: DeleteEmojiInput!
   ): DeleteEmojiPayload
-
-  """Deletes a single `Label` using its globally unique id."""
-  deleteLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteLabelByIdInput!
-  ): DeleteLabelPayload
 
   """Deletes a single `Label` using a unique key."""
   deleteLabel(
@@ -12501,16 +11295,6 @@ type Mutation {
     input: DeleteLabelInput!
   ): DeleteLabelPayload
 
-  """
-  Deletes a single `NotificationPreference` using its globally unique id.
-  """
-  deleteNotificationPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteNotificationPreferenceByIdInput!
-  ): DeleteNotificationPreferencePayload
-
   """Deletes a single `NotificationPreference` using a unique key."""
   deleteNotificationPreference(
     """
@@ -12518,14 +11302,6 @@ type Mutation {
     """
     input: DeleteNotificationPreferenceInput!
   ): DeleteNotificationPreferencePayload
-
-  """Deletes a single `Post` using its globally unique id."""
-  deletePostById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeletePostByIdInput!
-  ): DeletePostPayload
 
   """Deletes a single `Post` using a unique key."""
   deletePost(
@@ -12535,14 +11311,6 @@ type Mutation {
     input: DeletePostInput!
   ): DeletePostPayload
 
-  """Deletes a single `Project` using its globally unique id."""
-  deleteProjectById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectByIdInput!
-  ): DeleteProjectPayload
-
   """Deletes a single `Project` using a unique key."""
   deleteProject(
     """
@@ -12550,14 +11318,6 @@ type Mutation {
     """
     input: DeleteProjectInput!
   ): DeleteProjectPayload
-
-  """Deletes a single `ProjectColumn` using its globally unique id."""
-  deleteProjectColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectColumnByIdInput!
-  ): DeleteProjectColumnPayload
 
   """Deletes a single `ProjectColumn` using a unique key."""
   deleteProjectColumn(
@@ -12567,30 +11327,6 @@ type Mutation {
     input: DeleteProjectColumnInput!
   ): DeleteProjectColumnPayload
 
-  """Deletes a single `ProjectLabel` using its globally unique id."""
-  deleteProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLabelByIdInput!
-  ): DeleteProjectLabelPayload
-
-  """Deletes a single `ProjectLabel` using a unique key."""
-  deleteProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLabelInput!
-  ): DeleteProjectLabelPayload
-
-  """Deletes a single `ProjectLink` using its globally unique id."""
-  deleteProjectLinkById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLinkByIdInput!
-  ): DeleteProjectLinkPayload
-
   """Deletes a single `ProjectLink` using a unique key."""
   deleteProjectLink(
     """
@@ -12598,46 +11334,6 @@ type Mutation {
     """
     input: DeleteProjectLinkInput!
   ): DeleteProjectLinkPayload
-
-  """Deletes a single `ProjectProjectLabel` using its globally unique id."""
-  deleteProjectProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectProjectLabelByIdInput!
-  ): DeleteProjectProjectLabelPayload
-
-  """Deletes a single `ProjectProjectLabel` using a unique key."""
-  deleteProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectProjectLabelInput!
-  ): DeleteProjectProjectLabelPayload
-
-  """Deletes a single `Setting` using its globally unique id."""
-  deleteSettingById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteSettingByIdInput!
-  ): DeleteSettingPayload
-
-  """Deletes a single `Setting` using a unique key."""
-  deleteSetting(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteSettingInput!
-  ): DeleteSettingPayload
-
-  """Deletes a single `Task` using its globally unique id."""
-  deleteTaskById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteTaskByIdInput!
-  ): DeleteTaskPayload
 
   """Deletes a single `Task` using a unique key."""
   deleteTask(
@@ -12647,14 +11343,6 @@ type Mutation {
     input: DeleteTaskInput!
   ): DeleteTaskPayload
 
-  """Deletes a single `TaskLabel` using its globally unique id."""
-  deleteTaskLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteTaskLabelByIdInput!
-  ): DeleteTaskLabelPayload
-
   """Deletes a single `TaskLabel` using a unique key."""
   deleteTaskLabel(
     """
@@ -12663,14 +11351,6 @@ type Mutation {
     input: DeleteTaskLabelInput!
   ): DeleteTaskLabelPayload
 
-  """Deletes a single `User` using its globally unique id."""
-  deleteUserById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteUserByIdInput!
-  ): DeleteUserPayload
-
   """Deletes a single `User` using a unique key."""
   deleteUser(
     """
@@ -12678,14 +11358,6 @@ type Mutation {
     """
     input: DeleteUserInput!
   ): DeleteUserPayload
-
-  """Deletes a single `UserPreference` using its globally unique id."""
-  deleteUserPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteUserPreferenceByIdInput!
-  ): DeleteUserPreferencePayload
 
   """Deletes a single `UserPreference` using a unique key."""
   deleteUserPreference(

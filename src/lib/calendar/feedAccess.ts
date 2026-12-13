@@ -14,8 +14,8 @@
  *
  * Read access uses the same Warden checks as the rest of the API (project
  * `member`, organization `member`). When authorization is not configured
- * (`AUTHZ_API_URL` unset, as in local dev and self-hosting) those checks
- * allow everything, exactly as they do for GraphQL
+ * (`AUTHZ_API_URL` unset) those checks allow everything in local development
+ * and deny everything in production, exactly as they do for GraphQL
  */
 
 import { and, eq, isNotNull } from "drizzle-orm";

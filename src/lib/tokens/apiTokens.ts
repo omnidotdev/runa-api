@@ -11,10 +11,12 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { and, eq, isNull } from "drizzle-orm";
 
+import { checkPermission } from "lib/authz";
 import { dbPool } from "lib/db/db";
 import { apiToken } from "lib/db/schema";
 import { invalidScopes } from "lib/tokens/scopes";
 
+import type { SQL } from "drizzle-orm";
 import type { SelectApiToken } from "lib/db/schema";
 
 const TOKEN_PREFIX = "runa_";
@@ -106,6 +108,39 @@ export const revokeApiToken = async (
   return rows.length > 0;
 };
 
+/**
+ * Revoke every live token matching a filter. Identity events call these so a
+ * token stops working as soon as the access it was issued under ends; the
+ * membership check in `resolveActiveApiToken` covers any event that is missed
+ */
+const revokeWhere = async (...conditions: SQL[]): Promise<number> => {
+  const rows = await dbPool
+    .update(apiToken)
+    .set({ revokedAt: new Date().toISOString() })
+    .where(and(...conditions, isNull(apiToken.revokedAt)))
+    .returning({ id: apiToken.id });
+  return rows.length;
+};
+
+/** Revoke the tokens a member created in a workspace they were removed from */
+export const revokeMemberApiTokens = (
+  organizationId: string,
+  createdBy: string,
+): Promise<number> =>
+  revokeWhere(
+    eq(apiToken.organizationId, organizationId),
+    eq(apiToken.createdBy, createdBy),
+  );
+
+/** Revoke every token of a deleted workspace */
+export const revokeOrganizationApiTokens = (
+  organizationId: string,
+): Promise<number> => revokeWhere(eq(apiToken.organizationId, organizationId));
+
+/** Revoke every token a deleted user created, in any workspace */
+export const revokeUserApiTokens = (createdBy: string): Promise<number> =>
+  revokeWhere(eq(apiToken.createdBy, createdBy));
+
 /** List a workspace's tokens (secret-less). */
 export const listApiTokens = async (
   organizationId: string,
@@ -119,8 +154,8 @@ export const listApiTokens = async (
 
 /**
  * Turn a bearer token into a principal, or null if it is not a Runa token, is
- * unknown, or is revoked. Records last use. This is the resolver the auth path
- * will call; it does NOT itself grant access (the caller enforces scopes).
+ * unknown, or is revoked. Records last use. It does NOT itself grant access:
+ * requests go through `resolveActiveApiToken`, and the caller enforces scopes.
  */
 export const resolveApiToken = async (
   plaintext: string,
@@ -148,4 +183,31 @@ export const resolveApiToken = async (
     scopes: row.scopes,
     createdBy: row.createdBy,
   };
+};
+
+/**
+ * Resolve a bearer token to the principal a request may act as, or null. On top
+ * of `resolveApiToken`, the token's creator must still be a member of the
+ * token's workspace, so a token never outlives the access of the person who
+ * issued it, even when a revocation event is missed. An authorization service
+ * that cannot answer fails closed (the request stays anonymous)
+ */
+export const resolveActiveApiToken = async (
+  plaintext: string,
+): Promise<ResolvedApiToken | null> => {
+  const principal = await resolveApiToken(plaintext);
+  if (!principal) return null;
+
+  const isMember = await checkPermission(
+    principal.createdBy,
+    "organization",
+    principal.organizationId,
+    "member",
+    plaintext,
+  ).catch((err) => {
+    console.error("[ApiToken] Membership check failed:", err);
+    return false;
+  });
+
+  return isMember ? principal : null;
 };

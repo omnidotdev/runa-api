@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { LIST_TYPES, PgBooleanFilter, PgCondition, PgDeleteSingleStep, PgExecutor, PgOrFilter, TYPES, assertPgClassSingleStep, listOfCodec, makeRegistry, pgDeleteSingle, pgInsertSingle, pgSelectFromRecord, pgUpdateSingle, pgWhereConditionSpecListToSQL, recordCodec, sqlValueWithCodec } from "@dataplan/pg";
 import { generateNKeysBetween } from "fractional-indexing";
-import { ConnectionStep, EdgeStep, ExecutableStep, Modifier, ObjectStep, __ValueStep, access, assertStep, bakedInputRuntime, connection, constant, context, createObjectAndApplyChildren, first, get as get2, inhibitOnNull, inspect, isStep, lambda, list, makeDecodeNodeId, makeGrafastSchema, markSyncAndSafe, object, sideEffect, specFromNodeId } from "grafast";
+import { ConnectionStep, EdgeStep, ExecutableStep, Modifier, ObjectStep, __ValueStep, access, assertStep, bakedInputRuntime, connection, constant, context, createObjectAndApplyChildren, first, get as get2, inhibitOnNull, inspect, isStep, lambda, list, makeDecodeNodeId, makeGrafastSchema, markSyncAndSafe, object, sideEffect } from "grafast";
 import { GraphQLError, Kind } from "graphql";
 import { checkPermission, deleteTuples, isAuthzEnabled, isTransactionalSyncMode, writeTuples } from "lib/authz";
 import { calendarFeedUrl, projectOrganizationId } from "lib/calendar/feed";
@@ -179,7 +179,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "489027",
+    oid: "17387",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -252,12 +252,16 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "488039",
+    oid: "16399",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "assignee"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-update"
     }
   },
   executor: executor
@@ -430,7 +434,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "488793",
+    oid: "17153",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -541,7 +545,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "489045",
+    oid: "17405",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -586,7 +590,9 @@ const spec_column = {
       codec: TYPES.uuid,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -646,7 +652,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "488050",
+    oid: "16410",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -687,7 +693,9 @@ const spec_emoji = {
       codec: TYPES.uuid,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -727,7 +735,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "488412",
+    oid: "16772",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -778,7 +786,9 @@ const spec_label = {
     project_id: {
       codec: TYPES.uuid,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -818,7 +828,9 @@ const spec_label = {
     organization_id: {
       codec: TYPES.text,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -826,7 +838,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "488241",
+    oid: "16601",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -955,7 +967,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "488963",
+    oid: "17323",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1030,7 +1042,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "488876",
+    oid: "17236",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1150,7 +1162,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "488854",
+    oid: "17214",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1209,7 +1221,9 @@ const spec_post = {
       codec: TYPES.uuid,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1239,7 +1253,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "488063",
+    oid: "16423",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1299,7 +1313,9 @@ const spec_project = {
       codec: TYPES.text,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1417,7 +1433,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "488076",
+    oid: "16436",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1468,7 +1484,9 @@ const spec_projectColumn = {
       codec: TYPES.text,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1508,7 +1526,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "488306",
+    oid: "16666",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1599,12 +1617,16 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "488624",
+    oid: "16984",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "project_label"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-insert -update -delete"
     }
   },
   executor: executor
@@ -1631,7 +1653,9 @@ const spec_projectLink = {
       codec: TYPES.uuid,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1691,7 +1715,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "488706",
+    oid: "17066",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1782,7 +1806,7 @@ const projectMediaCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "489085",
+    oid: "17445",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1835,12 +1859,16 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "488640",
+    oid: "17000",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "project_project_label"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-insert -update -delete"
     }
   },
   executor: executor
@@ -1899,7 +1927,9 @@ const spec_settings = {
     billing_account_id: {
       codec: TYPES.text,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1909,7 +1939,9 @@ const spec_settings = {
       codec: TYPES.text,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1918,7 +1950,9 @@ const spec_settings = {
     subscription_id: {
       codec: TYPES.text,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1927,7 +1961,9 @@ const spec_settings = {
     deleted_at: {
       codec: TYPES.timestamp,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1936,7 +1972,9 @@ const spec_settings = {
     deletion_reason: {
       codec: TYPES.text,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -1944,12 +1982,16 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "488125",
+    oid: "16485",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "settings"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-insert -delete"
     }
   },
   executor: executor
@@ -2095,7 +2137,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "488091",
+    oid: "16451",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2156,12 +2198,16 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "488255",
+    oid: "16615",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "task_label"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-update"
     }
   },
   executor: executor
@@ -2249,7 +2295,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "488110",
+    oid: "16470",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2352,7 +2398,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "488323",
+    oid: "16683",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2455,7 +2501,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "488834",
+    oid: "17194",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2590,7 +2636,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "488984",
+    oid: "17344",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2705,7 +2751,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "489005",
+    oid: "17365",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2733,8 +2779,8 @@ const assigneeUniques = [{
 }];
 const readerOrgIds = () => lambda(context(), ctx => {
   const c = ctx;
-  if (c.apiTokenPrincipal) return [c.apiTokenPrincipal.organizationId];
   if (!c.observer) return [];
+  if (c.apiTokenPrincipal) return [c.apiTokenPrincipal.organizationId];
   return (c.organizations ?? []).map(org => org.id);
 });
 const visibleProjectIds = $step => {
@@ -2756,6 +2802,9 @@ const assignee_resourceOptionsConfig = {
       serviceName: "main",
       schemaName: "public",
       name: "assignee"
+    },
+    tags: {
+      behavior: "-update"
     },
     canSelect: true,
     canInsert: true,
@@ -3066,6 +3115,9 @@ const project_label_resourceOptionsConfig = {
       schemaName: "public",
       name: "project_label"
     },
+    tags: {
+      behavior: "-insert -update -delete"
+    },
     canSelect: true,
     canInsert: true,
     canUpdate: true,
@@ -3138,6 +3190,9 @@ const project_project_label_resourceOptionsConfig = {
       serviceName: "main",
       schemaName: "public",
       name: "project_project_label"
+    },
+    tags: {
+      behavior: "-insert -update -delete"
     },
     canSelect: true,
     canInsert: true,
@@ -3214,6 +3269,9 @@ const task_label_resourceOptionsConfig = {
       serviceName: "main",
       schemaName: "public",
       name: "task_label"
+    },
+    tags: {
+      behavior: "-update"
     },
     canSelect: true,
     canInsert: true,
@@ -3421,6 +3479,9 @@ const registryConfig = {
           serviceName: "main",
           schemaName: "public",
           name: "settings"
+        },
+        tags: {
+          behavior: "-insert -delete"
         },
         canSelect: true,
         canInsert: true,
@@ -5501,9 +5562,6 @@ function AssigneeInput_createdAtApply(obj, val, info) {
 function AssigneeInput_updatedAtApply(obj, val, info) {
   obj.set("updated_at", bakedInputRuntime(info.schema, info.field.type, val));
 }
-function AssigneeInput_deletedAtApply(obj, val, info) {
-  obj.set("deleted_at", bakedInputRuntime(info.schema, info.field.type, val));
-}
 const CreateColumnPayload_columnEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_columnPgResource, columnUniques[0].attributes, $mutation, fieldArgs);
 function ColumnInput_rowIdApply(obj, val, info) {
   obj.set("id", bakedInputRuntime(info.schema, info.field.type, val));
@@ -5526,9 +5584,6 @@ function ColumnInput_isDoneApply(obj, val, info) {
 const CreateEmojiPayload_emojiEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_emojiPgResource, emojiUniques[0].attributes, $mutation, fieldArgs);
 function EmojiInput_emojiApply(obj, val, info) {
   obj.set("emoji", bakedInputRuntime(info.schema, info.field.type, val));
-}
-function EmojiInput_postIdApply(obj, val, info) {
-  obj.set("post_id", bakedInputRuntime(info.schema, info.field.type, val));
 }
 const CreateLabelPayload_labelEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_labelPgResource, labelUniques[0].attributes, $mutation, fieldArgs);
 function LabelInput_nameApply(obj, val, info) {
@@ -5592,30 +5647,12 @@ function ProjectInput_imageLqipApply(obj, val, info) {
   obj.set("image_lqip", bakedInputRuntime(info.schema, info.field.type, val));
 }
 const CreateProjectColumnPayload_projectColumnEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_project_columnPgResource, project_columnUniques[0].attributes, $mutation, fieldArgs);
-const CreateProjectLabelPayload_projectLabelEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_project_labelPgResource, project_labelUniques[0].attributes, $mutation, fieldArgs);
 const CreateProjectLinkPayload_projectLinkEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_project_linkPgResource, project_linkUniques[0].attributes, $mutation, fieldArgs);
 function ProjectLinkInput_urlApply(obj, val, info) {
   obj.set("url", bakedInputRuntime(info.schema, info.field.type, val));
 }
 function ProjectLinkInput_orderApply(obj, val, info) {
   obj.set("order", bakedInputRuntime(info.schema, info.field.type, val));
-}
-const CreateProjectProjectLabelPayload_projectProjectLabelEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_project_project_labelPgResource, project_project_labelUniques[0].attributes, $mutation, fieldArgs);
-function ProjectProjectLabelInput_projectLabelIdApply(obj, val, info) {
-  obj.set("project_label_id", bakedInputRuntime(info.schema, info.field.type, val));
-}
-const CreateSettingPayload_settingEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_settingsPgResource, settingsUniques[0].attributes, $mutation, fieldArgs);
-function SettingInput_viewModeApply(obj, val, info) {
-  obj.set("view_mode", bakedInputRuntime(info.schema, info.field.type, val));
-}
-function SettingInput_billingAccountIdApply(obj, val, info) {
-  obj.set("billing_account_id", bakedInputRuntime(info.schema, info.field.type, val));
-}
-function SettingInput_subscriptionIdApply(obj, val, info) {
-  obj.set("subscription_id", bakedInputRuntime(info.schema, info.field.type, val));
-}
-function SettingInput_deletionReasonApply(obj, val, info) {
-  obj.set("deletion_reason", bakedInputRuntime(info.schema, info.field.type, val));
 }
 const CreateTaskPayload_taskEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_taskPgResource, taskUniques[0].attributes, $mutation, fieldArgs);
 function TaskInput_contentApply(obj, val, info) {
@@ -5637,9 +5674,6 @@ function TaskInput_dueHasTimeApply(obj, val, info) {
   obj.set("due_has_time", bakedInputRuntime(info.schema, info.field.type, val));
 }
 const CreateTaskLabelPayload_taskLabelEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_task_labelPgResource, task_labelUniques[0].attributes, $mutation, fieldArgs);
-function TaskLabelInput_labelIdApply(obj, val, info) {
-  obj.set("label_id", bakedInputRuntime(info.schema, info.field.type, val));
-}
 const CreateUserPayload_userEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_userPgResource, userUniques[0].attributes, $mutation, fieldArgs);
 function UserInput_identityProviderIdApply(obj, val, info) {
   obj.set("identity_provider_id", bakedInputRuntime(info.schema, info.field.type, val));
@@ -5650,6 +5684,9 @@ function UserInput_avatarUrlApply(obj, val, info) {
 const CreateUserPreferencePayload_userPreferenceEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_user_preferencePgResource, user_preferenceUniques[0].attributes, $mutation, fieldArgs);
 function UserPreferenceInput_hiddenColumnIdsApply(obj, val, info) {
   obj.set("hidden_column_ids", bakedInputRuntime(info.schema, info.field.type, val));
+}
+function UserPreferenceInput_viewModeApply(obj, val, info) {
+  obj.set("view_mode", bakedInputRuntime(info.schema, info.field.type, val));
 }
 function UserPreferenceInput_pinOrderApply(obj, val, info) {
   obj.set("pin_order", bakedInputRuntime(info.schema, info.field.type, val));
@@ -6675,12 +6712,13 @@ function oldPlan24(_, args) {
 }
 const planWrapper18 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "project"]),
+    $patch = constant(null),
     $observer = context().get("observer"),
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
     $accessToken = context().get("accessToken");
-  sideEffect([$input, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, observer, db, withPgClient, authzCache, accessToken]) => {
+  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
@@ -7377,17 +7415,6 @@ const planWrapper35 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const specFromArgs_Assignee = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Assignee, $nodeId);
-};
-function applyInputToUpdateOrDelete(_, $object) {
-  return $object;
-}
-const specFromArgs_Column = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Column, $nodeId);
-};
 const oldPlan38 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_columnPgResource, {
     id: args.getRaw(['input', "rowId"])
@@ -7524,10 +7551,9 @@ const planWrapper38 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const specFromArgs_Emoji = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Emoji, $nodeId);
-};
+function applyInputToUpdateOrDelete(_, $object) {
+  return $object;
+}
 const oldPlan39 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_emojiPgResource, {
     id: args.getRaw(['input', "rowId"])
@@ -7570,10 +7596,6 @@ const planWrapper39 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
-};
-const specFromArgs_Label = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Label, $nodeId);
 };
 const oldPlan41 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_labelPgResource, {
@@ -7679,10 +7701,6 @@ const planWrapper41 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const specFromArgs_NotificationPreference = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_NotificationPreference, $nodeId);
-};
 const oldPlan42 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_notification_preferencePgResource, {
     id: args.getRaw(['input', "rowId"])
@@ -7711,10 +7729,6 @@ const planWrapper42 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
-};
-const specFromArgs_Post = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Post, $nodeId);
 };
 const oldPlan47 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_postPgResource, {
@@ -7943,10 +7957,6 @@ ${String(oldPlan44)}`);
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const specFromArgs_Project = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Project, $nodeId);
-};
 const oldPlan52 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_projectPgResource, {
     id: args.getRaw(['input', "rowId"])
@@ -7958,17 +7968,42 @@ const oldPlan52 = (_$root, args) => {
 };
 const planWrapper48 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
+    $patch = fieldArgs.getRaw(["input", "patch"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
     $accessToken = context().get("accessToken");
-  sideEffect([$input, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, observer, db, withPgClient, authzCache, accessToken]) => {
+  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
       const projectId = input;
       if (!(await checkPermission(observer.identityProviderId, "project", projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      const targetProjectColumnId = patch?.projectColumnId;
+      if (targetProjectColumnId) {
+        const [project, projectColumn] = await Promise.all([db.query.projects.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, projectId);
+          },
+          columns: {
+            organizationId: !0
+          }
+        }), db.query.projectColumns.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, targetProjectColumnId);
+          },
+          columns: {
+            organizationId: !0
+          }
+        })]);
+        if (!project) throw Error("Project not found");
+        if (projectColumn?.organizationId !== project.organizationId) throw Error("Project column not found");
+      }
     }
   });
   return plan();
@@ -8135,10 +8170,6 @@ ${String(oldPlan49)}`);
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const specFromArgs_ProjectColumn = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_ProjectColumn, $nodeId);
-};
 const oldPlan53 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_project_columnPgResource, {
     id: args.getRaw(['input', "rowId"])
@@ -8173,14 +8204,6 @@ const planWrapper53 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
-};
-const specFromArgs_ProjectLabel = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_ProjectLabel, $nodeId);
-};
-const specFromArgs_ProjectLink = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_ProjectLink, $nodeId);
 };
 const oldPlan54 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_project_linkPgResource, {
@@ -8217,20 +8240,8 @@ const planWrapper54 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const specFromArgs_ProjectProjectLabel = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_ProjectProjectLabel, $nodeId);
-};
-const specFromArgs_Setting = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Setting, $nodeId);
-};
-const specFromArgs_Task = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_Task, $nodeId);
-};
-const oldPlan59 = (_$root, args) => {
-  const $update = pgUpdateSingle(spec_resource_taskPgResource, {
+const oldPlan55 = (_$root, args) => {
+  const $update = pgUpdateSingle(spec_resource_settingsPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
   args.apply($update);
@@ -8239,6 +8250,39 @@ const oldPlan59 = (_$root, args) => {
   });
 };
 const planWrapper55 = (plan, _, fieldArgs) => {
+  const $input = fieldArgs.getRaw(["input", "rowId"]),
+    $observer = context().get("observer"),
+    $db = context().get("db"),
+    $authzCache = context().get("authzCache"),
+    $accessToken = context().get("accessToken");
+  sideEffect([$input, $observer, $db, $authzCache, $accessToken], async ([input, observer, db, authzCache, accessToken]) => {
+    if (!observer) throw Error("Unauthorized");
+    if (!accessToken) throw Error("Unauthorized");
+    const settings = await db.query.settings.findFirst({
+      where(table, {
+        eq
+      }) {
+        return eq(table.id, input);
+      },
+      columns: {
+        organizationId: !0
+      }
+    });
+    if (!settings) throw Error("Settings not found");
+    if (!(await checkPermission(observer.identityProviderId, "organization", settings.organizationId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+  });
+  return plan();
+};
+const oldPlan60 = (_$root, args) => {
+  const $update = pgUpdateSingle(spec_resource_taskPgResource, {
+    id: args.getRaw(['input', "rowId"])
+  });
+  args.apply($update);
+  return object({
+    result: $update
+  });
+};
+const planWrapper56 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $patch = fieldArgs.getRaw(["input", "patch"]),
     $observer = context().get("observer"),
@@ -8262,7 +8306,10 @@ const planWrapper55 = (plan, _, fieldArgs) => {
       });
       if (!task) throw Error("Task not found");
       if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
-      const targetProjectId = patch?.projectId;
+      const {
+        projectId: targetProjectId,
+        columnId: targetColumnId
+      } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
         if (!(await checkPermission(observer.identityProviderId, "project", targetProjectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
@@ -8287,30 +8334,42 @@ const planWrapper55 = (plan, _, fieldArgs) => {
         if (!targetProject) throw Error("Project not found");
         if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
       }
+      if (targetColumnId) {
+        if ((await db.query.columns.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, targetColumnId);
+          },
+          columns: {
+            projectId: !0
+          }
+        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
+      }
     }
   });
   return plan();
 };
-function oldPlan58(...planParams) {
+function oldPlan59(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan59.apply(this, args);
+        $prev = oldPlan60.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.updateTask, but that function did not return a step!
-${String(oldPlan59)}`);
+${String(oldPlan60)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper55(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper56(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
 const fields8 = ["content", "description"];
-const planWrapper56 = (plan, _, fieldArgs) => {
+const planWrapper57 = (plan, _, fieldArgs) => {
   const $source = fieldArgs.getRaw(["input", "patch"]);
   sideEffect([$source], async ([source]) => {
     const row = source;
@@ -8328,20 +8387,20 @@ const planWrapper56 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan57(...planParams) {
+function oldPlan58(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan58.apply(this, args);
+        $prev = oldPlan59.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.updateTask, but that function did not return a step!
-${String(oldPlan58)}`);
+${String(oldPlan59)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper56(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper57(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
@@ -8426,7 +8485,7 @@ const effectiveTaskPatch = (patch, before) => {
     };
   return Object.fromEntries(Object.entries(patch).filter(([key, value]) => !unchanged(key, value)));
 };
-const planWrapper57 = (plan, _, fieldArgs) => {
+const planWrapper58 = (plan, _, fieldArgs) => {
   const $rowId = fieldArgs.getRaw(["input", "rowId"]),
     $patch = fieldArgs.getRaw(["input", "patch"]),
     $observer = context().get("observer"),
@@ -8489,25 +8548,25 @@ const planWrapper57 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan56(...planParams) {
+function oldPlan57(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan57.apply(this, args);
+        $prev = oldPlan58.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.updateTask, but that function did not return a step!
-${String(oldPlan57)}`);
+${String(oldPlan58)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper57(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper58(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper58 = (plan, _, fieldArgs) => {
+const planWrapper59 = (plan, _, fieldArgs) => {
   const $rowId = fieldArgs.getRaw(["input", "rowId"]),
     $patch = fieldArgs.getRaw(["input", "patch"]),
     $db = context().get("db"),
@@ -8573,33 +8632,25 @@ const planWrapper58 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan55(...planParams) {
+function oldPlan56(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan56.apply(this, args);
+        $prev = oldPlan57.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.updateTask, but that function did not return a step!
-${String(oldPlan56)}`);
+${String(oldPlan57)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper58(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper59(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const specFromArgs_TaskLabel = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_TaskLabel, $nodeId);
-};
-const specFromArgs_User = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_User, $nodeId);
-};
-const oldPlan60 = (_$root, args) => {
+const oldPlan61 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_userPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -8608,7 +8659,7 @@ const oldPlan60 = (_$root, args) => {
     result: $update
   });
 };
-const planWrapper60 = (plan, _, fieldArgs) => {
+const planWrapper61 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer");
   sideEffect([$input, $observer], async ([input, observer]) => {
@@ -8617,11 +8668,7 @@ const planWrapper60 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const specFromArgs_UserPreference = args => {
-  const $nodeId = args.getRaw(["input", "id"]);
-  return specFromNodeId(nodeIdHandler_UserPreference, $nodeId);
-};
-const oldPlan61 = (_$root, args) => {
+const oldPlan62 = (_$root, args) => {
   const $update = pgUpdateSingle(spec_resource_user_preferencePgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -8630,7 +8677,7 @@ const oldPlan61 = (_$root, args) => {
     result: $update
   });
 };
-const planWrapper61 = (plan, _, fieldArgs) => {
+const planWrapper62 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db");
@@ -8650,7 +8697,7 @@ const planWrapper61 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan64 = (_$root, args) => {
+const oldPlan65 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_assigneePgResource, {
     task_id: args.getRaw(['input', "taskId"]),
     user_id: args.getRaw(['input', "userId"])
@@ -8660,7 +8707,7 @@ const oldPlan64 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper62 = (plan, _, fieldArgs) => {
+const planWrapper63 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input"]),
     $db = context().get("db");
   sideEffect([$input, $db], async ([input, db]) => {
@@ -8691,25 +8738,25 @@ const planWrapper62 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan63(...planParams) {
+function oldPlan64(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan64.apply(this, args);
+        $prev = oldPlan65.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteAssignee, but that function did not return a step!
-${String(oldPlan64)}`);
+${String(oldPlan65)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper62(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper63(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper63 = (plan, _, fieldArgs) => {
+const planWrapper64 = (plan, _, fieldArgs) => {
   const $taskId = fieldArgs.getRaw(["input", "taskId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -8733,27 +8780,27 @@ const planWrapper63 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan62(...planParams) {
+function oldPlan63(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan63.apply(this, args);
+        $prev = oldPlan64.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteAssignee, but that function did not return a step!
-${String(oldPlan63)}`);
+${String(oldPlan64)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper63(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper64(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
 const taskIdPath3 = ["input", "taskId"];
 const assocIdPath3 = ["input", "userId"];
-const planWrapper64 = (plan, _, fieldArgs) => {
+const planWrapper65 = (plan, _, fieldArgs) => {
   const $result = plan();
   if (!$result) return $result;
   const $taskId = fieldArgs.getRaw(taskIdPath3),
@@ -8799,7 +8846,7 @@ const planWrapper64 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const oldPlan66 = (_$root, args) => {
+const oldPlan67 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_columnPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -8808,7 +8855,7 @@ const oldPlan66 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper65 = (plan, _, fieldArgs) => {
+const planWrapper66 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -8834,25 +8881,25 @@ const planWrapper65 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan65(...planParams) {
+function oldPlan66(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan66.apply(this, args);
+        $prev = oldPlan67.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteColumn, but that function did not return a step!
-${String(oldPlan66)}`);
+${String(oldPlan67)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper65(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper66(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper66 = (plan, _, fieldArgs) => {
+const planWrapper67 = (plan, _, fieldArgs) => {
   const $deletedRow = sideEffect([fieldArgs.getRaw(["input", "rowId"]), context().get("db")], async ([rowId, db]) => {
       try {
         const repo = db.query["columns"];
@@ -8911,7 +8958,7 @@ const planWrapper66 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const oldPlan67 = (_$root, args) => {
+const oldPlan68 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_emojiPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -8920,7 +8967,7 @@ const oldPlan67 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper67 = (plan, _, fieldArgs) => {
+const planWrapper68 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -8954,7 +9001,7 @@ const planWrapper67 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan69 = (_$root, args) => {
+const oldPlan70 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_labelPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -8963,7 +9010,7 @@ const oldPlan69 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper68 = (plan, _, fieldArgs) => {
+const planWrapper69 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -8994,25 +9041,25 @@ const planWrapper68 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan68(...planParams) {
+function oldPlan69(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan69.apply(this, args);
+        $prev = oldPlan70.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteLabel, but that function did not return a step!
-${String(oldPlan69)}`);
+${String(oldPlan70)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper68(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper69(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper69 = (plan, _, fieldArgs) => {
+const planWrapper70 = (plan, _, fieldArgs) => {
   const $deletedRow = sideEffect([fieldArgs.getRaw(["input", "rowId"]), context().get("db")], async ([rowId, db]) => {
       try {
         const repo = db.query["labels"];
@@ -9071,7 +9118,7 @@ const planWrapper69 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const oldPlan70 = (_$root, args) => {
+const oldPlan71 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_notification_preferencePgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9080,7 +9127,7 @@ const oldPlan70 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper70 = (plan, _, fieldArgs) => {
+const planWrapper71 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db");
@@ -9100,7 +9147,7 @@ const planWrapper70 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan73 = (_$root, args) => {
+const oldPlan74 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_postPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9109,7 +9156,7 @@ const oldPlan73 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper71 = (plan, _, fieldArgs) => {
+const planWrapper72 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -9139,25 +9186,25 @@ const planWrapper71 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-function oldPlan72(...planParams) {
+function oldPlan73(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan73.apply(this, args);
+        $prev = oldPlan74.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deletePost, but that function did not return a step!
-${String(oldPlan73)}`);
+${String(oldPlan74)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper71(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper72(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper72 = (plan, _, fieldArgs) => {
+const planWrapper73 = (plan, _, fieldArgs) => {
   const $deletedPost = sideEffect([fieldArgs.getRaw(["input", "rowId"]), context().get("db")], async ([rowId, db]) => {
       try {
         if (!rowId) return null;
@@ -9217,25 +9264,25 @@ const planWrapper72 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan71(...planParams) {
+function oldPlan72(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan72.apply(this, args);
+        $prev = oldPlan73.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deletePost, but that function did not return a step!
-${String(oldPlan72)}`);
+${String(oldPlan73)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper72(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper73(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper73 = (plan, _, fieldArgs) => {
+const planWrapper74 = (plan, _, fieldArgs) => {
   if (!false) return plan();
   const $input = fieldArgs.getRaw(["input", "rowId"]);
   sideEffect([$input], async ([postId]) => {
@@ -9243,7 +9290,7 @@ const planWrapper73 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan78 = (_$root, args) => {
+const oldPlan79 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_projectPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9252,42 +9299,44 @@ const oldPlan78 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper74 = (plan, _, fieldArgs) => {
+const planWrapper75 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
+    $patch = constant(null),
     $observer = context().get("observer"),
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
     $accessToken = context().get("accessToken");
-  sideEffect([$input, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, observer, db, withPgClient, authzCache, accessToken]) => {
+  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
       const projectId = input;
       if (!(await checkPermission(observer.identityProviderId, "project", projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      const targetProjectColumnId = patch?.projectColumnId;
     }
   });
   return plan();
 };
-function oldPlan77(...planParams) {
+function oldPlan78(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan78.apply(this, args);
+        $prev = oldPlan79.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteProject, but that function did not return a step!
-${String(oldPlan78)}`);
+${String(oldPlan79)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper74(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper75(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper75 = (plan, _, _fieldArgs) => {
+const planWrapper76 = (plan, _, _fieldArgs) => {
   const $result = plan();
   if (!$result) return $result;
   const $accessToken = context().get("accessToken"),
@@ -9309,25 +9358,25 @@ const planWrapper75 = (plan, _, _fieldArgs) => {
   });
   return $result;
 };
-function oldPlan76(...planParams) {
+function oldPlan77(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan77.apply(this, args);
+        $prev = oldPlan78.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteProject, but that function did not return a step!
-${String(oldPlan77)}`);
+${String(oldPlan78)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper75(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper76(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper76 = (plan, _, fieldArgs) => {
+const planWrapper77 = (plan, _, fieldArgs) => {
   const $deletedRow = sideEffect([fieldArgs.getRaw(["input", "rowId"]), context().get("db")], async ([rowId, db]) => {
       try {
         const repo = db.query["projects"];
@@ -9386,25 +9435,25 @@ const planWrapper76 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan75(...planParams) {
+function oldPlan76(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan76.apply(this, args);
+        $prev = oldPlan77.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteProject, but that function did not return a step!
-${String(oldPlan76)}`);
+${String(oldPlan77)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper76(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper77(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper77 = (plan, _, fieldArgs) => {
+const planWrapper78 = (plan, _, fieldArgs) => {
   const $rowId = fieldArgs.getRaw(["input", "rowId"]),
     $db = context().get("db"),
     $old = sideEffect([$rowId, $db], async ([rowId, db]) => {
@@ -9440,25 +9489,25 @@ const planWrapper77 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan74(...planParams) {
+function oldPlan75(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan75.apply(this, args);
+        $prev = oldPlan76.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteProject, but that function did not return a step!
-${String(oldPlan75)}`);
+${String(oldPlan76)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper77(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper78(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper78 = (plan, _, fieldArgs) => {
+const planWrapper79 = (plan, _, fieldArgs) => {
   if (!false) return plan();
   const $input = fieldArgs.getRaw(["input", "rowId"]);
   sideEffect([$input], async ([projectId]) => {
@@ -9466,7 +9515,7 @@ const planWrapper78 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan79 = (_$root, args) => {
+const oldPlan80 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_project_columnPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9475,7 +9524,7 @@ const oldPlan79 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper79 = (plan, _, fieldArgs) => {
+const planWrapper80 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -9501,7 +9550,7 @@ const planWrapper79 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan80 = (_$root, args) => {
+const oldPlan81 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_project_linkPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9510,7 +9559,7 @@ const oldPlan80 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper80 = (plan, _, fieldArgs) => {
+const planWrapper81 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db"),
@@ -9536,7 +9585,7 @@ const planWrapper80 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan83 = (_$root, args) => {
+const oldPlan84 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_taskPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9545,7 +9594,7 @@ const oldPlan83 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper81 = (plan, _, fieldArgs) => {
+const planWrapper82 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $patch = constant(null),
     $observer = context().get("observer"),
@@ -9569,7 +9618,10 @@ const planWrapper81 = (plan, _, fieldArgs) => {
       });
       if (!task) throw Error("Task not found");
       if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
-      const targetProjectId = patch?.projectId;
+      const {
+        projectId: targetProjectId,
+        columnId: targetColumnId
+      } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
         if (!(await checkPermission(observer.identityProviderId, "project", targetProjectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
@@ -9594,29 +9646,41 @@ const planWrapper81 = (plan, _, fieldArgs) => {
         if (!targetProject) throw Error("Project not found");
         if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
       }
+      if (targetColumnId) {
+        if ((await db.query.columns.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, targetColumnId);
+          },
+          columns: {
+            projectId: !0
+          }
+        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
+      }
     }
   });
   return plan();
 };
-function oldPlan82(...planParams) {
+function oldPlan83(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan83.apply(this, args);
+        $prev = oldPlan84.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteTask, but that function did not return a step!
-${String(oldPlan83)}`);
+${String(oldPlan84)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper81(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper82(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper82 = (plan, _, fieldArgs) => {
+const planWrapper83 = (plan, _, fieldArgs) => {
   const $deletedRow = sideEffect([fieldArgs.getRaw(["input", "rowId"]), context().get("db")], async ([rowId, db]) => {
       try {
         const repo = db.query["tasks"];
@@ -9675,25 +9739,25 @@ const planWrapper82 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-function oldPlan81(...planParams) {
+function oldPlan82(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan82.apply(this, args);
+        $prev = oldPlan83.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteTask, but that function did not return a step!
-${String(oldPlan82)}`);
+${String(oldPlan83)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper82(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper83(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
-const planWrapper83 = (plan, _, fieldArgs) => {
+const planWrapper84 = (plan, _, fieldArgs) => {
   if (!false) return plan();
   const $input = fieldArgs.getRaw(["input", "rowId"]);
   sideEffect([$input], async ([taskId]) => {
@@ -9701,7 +9765,7 @@ const planWrapper83 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan85 = (_$root, args) => {
+const oldPlan86 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_task_labelPgResource, {
     task_id: args.getRaw(['input', "taskId"]),
     label_id: args.getRaw(['input', "labelId"])
@@ -9711,27 +9775,27 @@ const oldPlan85 = (_$root, args) => {
     result: $delete
   });
 };
-function oldPlan84(...planParams) {
+function oldPlan85(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-        $prev = oldPlan85.apply(this, args);
+        $prev = oldPlan86.apply(this, args);
       if (!($prev instanceof ExecutableStep)) {
         console.error(`Wrapped a plan function at Mutation.deleteTaskLabel, but that function did not return a step!
-${String(oldPlan85)}`);
+${String(oldPlan86)}`);
         throw Error("Wrapped a plan function, but that function did not return a step!");
       }
       args[1].autoApply($prev);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper63(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper64(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
 }
 const taskIdPath4 = ["input", "taskId"];
 const assocIdPath4 = ["input", "labelId"];
-const planWrapper85 = (plan, _, fieldArgs) => {
+const planWrapper86 = (plan, _, fieldArgs) => {
   const $result = plan();
   if (!$result) return $result;
   const $taskId = fieldArgs.getRaw(taskIdPath4),
@@ -9777,7 +9841,7 @@ const planWrapper85 = (plan, _, fieldArgs) => {
   });
   return $result;
 };
-const oldPlan86 = (_$root, args) => {
+const oldPlan87 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_userPgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9786,7 +9850,7 @@ const oldPlan86 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper86 = (plan, _, fieldArgs) => {
+const planWrapper87 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer");
   sideEffect([$input, $observer], async ([input, observer]) => {
@@ -9795,7 +9859,7 @@ const planWrapper86 = (plan, _, fieldArgs) => {
   });
   return plan();
 };
-const oldPlan87 = (_$root, args) => {
+const oldPlan88 = (_$root, args) => {
   const $delete = pgDeleteSingle(spec_resource_user_preferencePgResource, {
     id: args.getRaw(['input', "rowId"])
   });
@@ -9804,7 +9868,7 @@ const oldPlan87 = (_$root, args) => {
     result: $delete
   });
 };
-const planWrapper87 = (plan, _, fieldArgs) => {
+const planWrapper88 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
     $db = context().get("db");
@@ -9842,7 +9906,7 @@ const Mutation_moveTask_plan = (_$root, fieldArgs) => {
     });
   }, !1);
 };
-const planWrapper88 = (plan, _, fieldArgs) => {
+const planWrapper89 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw("input"),
     $db = context().get("db"),
     $before = sideEffect([$input, $db], async ([input, db]) => {
@@ -18580,52 +18644,6 @@ input ProjectColumnInput {
   updatedAt: Datetime
 }
 
-"""The output of our create \`ProjectLabel\` mutation."""
-type CreateProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectLabel\` that was created by this mutation."""
-  projectLabel: ProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectLabel\`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering \`ProjectLabel\`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the create \`ProjectLabel\` mutation."""
-input CreateProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The \`ProjectLabel\` to be created by this mutation."""
-  projectLabel: ProjectLabelInput!
-}
-
-"""An input for mutations affecting \`ProjectLabel\`"""
-input ProjectLabelInput {
-  rowId: UUID
-  name: String!
-  color: String!
-  icon: String
-  organizationId: String!
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """The output of our create \`ProjectLink\` mutation."""
 type CreateProjectLinkPayload {
   """
@@ -18670,96 +18688,6 @@ input ProjectLinkInput {
   order: Int
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""The output of our create \`ProjectProjectLabel\` mutation."""
-type CreateProjectProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectProjectLabel\` that was created by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectProjectLabel\`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering \`ProjectProjectLabel\`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the create \`ProjectProjectLabel\` mutation."""
-input CreateProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The \`ProjectProjectLabel\` to be created by this mutation."""
-  projectProjectLabel: ProjectProjectLabelInput!
-}
-
-"""An input for mutations affecting \`ProjectProjectLabel\`"""
-input ProjectProjectLabelInput {
-  projectId: UUID!
-  projectLabelId: UUID!
-  createdAt: Datetime
-}
-
-"""The output of our create \`Setting\` mutation."""
-type CreateSettingPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`Setting\` that was created by this mutation."""
-  setting: Setting
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`Setting\`. May be used by Relay 1."""
-  settingEdge(
-    """The method to use when ordering \`Setting\`."""
-    orderBy: [SettingOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): SettingEdge
-}
-
-"""All input for the create \`Setting\` mutation."""
-input CreateSettingInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """The \`Setting\` to be created by this mutation."""
-  setting: SettingInput!
-}
-
-"""An input for mutations affecting \`Setting\`"""
-input SettingInput {
-  rowId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  viewMode: String
-  billingAccountId: String
-  organizationId: String!
-  subscriptionId: String
-  deletedAt: Datetime
-  deletionReason: String
 }
 
 """The output of our create \`Task\` mutation."""
@@ -18949,75 +18877,6 @@ input UserPreferenceInput {
   pinOrder: Int
 }
 
-"""The output of our update \`Assignee\` mutation."""
-type UpdateAssigneePayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`Assignee\` that was updated by this mutation."""
-  assignee: Assignee
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`Assignee\`. May be used by Relay 1."""
-  assigneeEdge(
-    """The method to use when ordering \`Assignee\`."""
-    orderBy: [AssigneeOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): AssigneeEdge
-}
-
-"""All input for the \`updateAssigneeById\` mutation."""
-input UpdateAssigneeByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Assignee\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`Assignee\` being updated.
-  """
-  patch: AssigneePatch!
-}
-
-"""
-Represents an update to a \`Assignee\`. Fields that are set will be updated.
-"""
-input AssigneePatch {
-  userId: UUID
-  taskId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  deletedAt: Datetime
-}
-
-"""All input for the \`updateAssignee\` mutation."""
-input UpdateAssigneeInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  taskId: UUID!
-  userId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`Assignee\` being updated.
-  """
-  patch: AssigneePatch!
-}
-
 """The output of our update \`Column\` mutation."""
 type UpdateColumnPayload {
   """
@@ -19041,39 +18900,6 @@ type UpdateColumnPayload {
   ): ColumnEdge
 }
 
-"""All input for the \`updateColumnById\` mutation."""
-input UpdateColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Column\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`Column\` being updated.
-  """
-  patch: ColumnPatch!
-}
-
-"""
-Represents an update to a \`Column\`. Fields that are set will be updated.
-"""
-input ColumnPatch {
-  rowId: UUID
-  title: String
-  projectId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-  index: String
-  icon: String
-  isDone: Boolean
-}
-
 """All input for the \`updateColumn\` mutation."""
 input UpdateColumnInput {
   """
@@ -19087,6 +18913,19 @@ input UpdateColumnInput {
   An object where the defined keys will be set on the \`Column\` being updated.
   """
   patch: ColumnPatch!
+}
+
+"""
+Represents an update to a \`Column\`. Fields that are set will be updated.
+"""
+input ColumnPatch {
+  rowId: UUID
+  title: String
+  createdAt: Datetime
+  updatedAt: Datetime
+  index: String
+  icon: String
+  isDone: Boolean
 }
 
 """The output of our update \`Emoji\` mutation."""
@@ -19112,37 +18951,6 @@ type UpdateEmojiPayload {
   ): EmojiEdge
 }
 
-"""All input for the \`updateEmojiById\` mutation."""
-input UpdateEmojiByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Emoji\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`Emoji\` being updated.
-  """
-  patch: EmojiPatch!
-}
-
-"""
-Represents an update to a \`Emoji\`. Fields that are set will be updated.
-"""
-input EmojiPatch {
-  rowId: UUID
-  emoji: String
-  postId: UUID
-  userId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the \`updateEmoji\` mutation."""
 input UpdateEmojiInput {
   """
@@ -19156,6 +18964,17 @@ input UpdateEmojiInput {
   An object where the defined keys will be set on the \`Emoji\` being updated.
   """
   patch: EmojiPatch!
+}
+
+"""
+Represents an update to a \`Emoji\`. Fields that are set will be updated.
+"""
+input EmojiPatch {
+  rowId: UUID
+  emoji: String
+  userId: UUID
+  createdAt: Datetime
+  updatedAt: Datetime
 }
 
 """The output of our update \`Label\` mutation."""
@@ -19181,18 +19000,14 @@ type UpdateLabelPayload {
   ): LabelEdge
 }
 
-"""All input for the \`updateLabelById\` mutation."""
-input UpdateLabelByIdInput {
+"""All input for the \`updateLabel\` mutation."""
+input UpdateLabelInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Label\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`Label\` being updated.
@@ -19207,26 +19022,9 @@ input LabelPatch {
   rowId: UUID
   name: String
   color: String
-  projectId: UUID
   createdAt: Datetime
   updatedAt: Datetime
   icon: String
-  organizationId: String
-}
-
-"""All input for the \`updateLabel\` mutation."""
-input UpdateLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`Label\` being updated.
-  """
-  patch: LabelPatch!
 }
 
 """The output of our update \`NotificationPreference\` mutation."""
@@ -19252,18 +19050,14 @@ type UpdateNotificationPreferencePayload {
   ): NotificationPreferenceEdge
 }
 
-"""All input for the \`updateNotificationPreferenceById\` mutation."""
-input UpdateNotificationPreferenceByIdInput {
+"""All input for the \`updateNotificationPreference\` mutation."""
+input UpdateNotificationPreferenceInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`NotificationPreference\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`NotificationPreference\` being updated.
@@ -19284,21 +19078,6 @@ input NotificationPreferencePatch {
   emailTaskComment: Boolean
   emailTaskMention: Boolean
   emailTaskMoved: Boolean
-}
-
-"""All input for the \`updateNotificationPreference\` mutation."""
-input UpdateNotificationPreferenceInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`NotificationPreference\` being updated.
-  """
-  patch: NotificationPreferencePatch!
 }
 
 """The output of our update \`Post\` mutation."""
@@ -19324,36 +19103,6 @@ type UpdatePostPayload {
   ): PostEdge
 }
 
-"""All input for the \`updatePostById\` mutation."""
-input UpdatePostByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Post\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`Post\` being updated.
-  """
-  patch: PostPatch!
-}
-
-"""Represents an update to a \`Post\`. Fields that are set will be updated."""
-input PostPatch {
-  rowId: UUID
-  title: String
-  description: String
-  authorId: UUID
-  taskId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the \`updatePost\` mutation."""
 input UpdatePostInput {
   """
@@ -19367,6 +19116,16 @@ input UpdatePostInput {
   An object where the defined keys will be set on the \`Post\` being updated.
   """
   patch: PostPatch!
+}
+
+"""Represents an update to a \`Post\`. Fields that are set will be updated."""
+input PostPatch {
+  rowId: UUID
+  title: String
+  description: String
+  authorId: UUID
+  createdAt: Datetime
+  updatedAt: Datetime
 }
 
 """The output of our update \`Project\` mutation."""
@@ -19392,18 +19151,14 @@ type UpdateProjectPayload {
   ): ProjectEdge
 }
 
-"""All input for the \`updateProjectById\` mutation."""
-input UpdateProjectByIdInput {
+"""All input for the \`updateProject\` mutation."""
+input UpdateProjectInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Project\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`Project\` being updated.
@@ -19419,7 +19174,6 @@ input ProjectPatch {
   name: String
   description: String
   prefix: String
-  organizationId: String
   createdAt: Datetime
   updatedAt: Datetime
   projectColumnId: UUID
@@ -19431,21 +19185,6 @@ input ProjectPatch {
   image: String
   background: JSON
   imageLqip: String
-}
-
-"""All input for the \`updateProject\` mutation."""
-input UpdateProjectInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`Project\` being updated.
-  """
-  patch: ProjectPatch!
 }
 
 """The output of our update \`ProjectColumn\` mutation."""
@@ -19471,38 +19210,6 @@ type UpdateProjectColumnPayload {
   ): ProjectColumnEdge
 }
 
-"""All input for the \`updateProjectColumnById\` mutation."""
-input UpdateProjectColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectColumn\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectColumn\` being updated.
-  """
-  patch: ProjectColumnPatch!
-}
-
-"""
-Represents an update to a \`ProjectColumn\`. Fields that are set will be updated.
-"""
-input ProjectColumnPatch {
-  rowId: UUID
-  icon: String
-  title: String
-  organizationId: String
-  index: String
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the \`updateProjectColumn\` mutation."""
 input UpdateProjectColumnInput {
   """
@@ -19518,74 +19225,16 @@ input UpdateProjectColumnInput {
   patch: ProjectColumnPatch!
 }
 
-"""The output of our update \`ProjectLabel\` mutation."""
-type UpdateProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectLabel\` that was updated by this mutation."""
-  projectLabel: ProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectLabel\`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering \`ProjectLabel\`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the \`updateProjectLabelById\` mutation."""
-input UpdateProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectLabel\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectLabel\` being updated.
-  """
-  patch: ProjectLabelPatch!
-}
-
 """
-Represents an update to a \`ProjectLabel\`. Fields that are set will be updated.
+Represents an update to a \`ProjectColumn\`. Fields that are set will be updated.
 """
-input ProjectLabelPatch {
+input ProjectColumnPatch {
   rowId: UUID
-  name: String
-  color: String
   icon: String
-  organizationId: String
+  title: String
+  index: String
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""All input for the \`updateProjectLabel\` mutation."""
-input UpdateProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectLabel\` being updated.
-  """
-  patch: ProjectLabelPatch!
 }
 
 """The output of our update \`ProjectLink\` mutation."""
@@ -19611,38 +19260,6 @@ type UpdateProjectLinkPayload {
   ): ProjectLinkEdge
 }
 
-"""All input for the \`updateProjectLinkById\` mutation."""
-input UpdateProjectLinkByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectLink\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectLink\` being updated.
-  """
-  patch: ProjectLinkPatch!
-}
-
-"""
-Represents an update to a \`ProjectLink\`. Fields that are set will be updated.
-"""
-input ProjectLinkPatch {
-  rowId: UUID
-  projectId: UUID
-  url: String
-  title: String
-  order: Int
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
 """All input for the \`updateProjectLink\` mutation."""
 input UpdateProjectLinkInput {
   """
@@ -19658,71 +19275,16 @@ input UpdateProjectLinkInput {
   patch: ProjectLinkPatch!
 }
 
-"""The output of our update \`ProjectProjectLabel\` mutation."""
-type UpdateProjectProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectProjectLabel\` that was updated by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectProjectLabel\`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering \`ProjectProjectLabel\`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the \`updateProjectProjectLabelById\` mutation."""
-input UpdateProjectProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectProjectLabel\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectProjectLabel\` being updated.
-  """
-  patch: ProjectProjectLabelPatch!
-}
-
 """
-Represents an update to a \`ProjectProjectLabel\`. Fields that are set will be updated.
+Represents an update to a \`ProjectLink\`. Fields that are set will be updated.
 """
-input ProjectProjectLabelPatch {
-  projectId: UUID
-  projectLabelId: UUID
+input ProjectLinkPatch {
+  rowId: UUID
+  url: String
+  title: String
+  order: Int
   createdAt: Datetime
-}
-
-"""All input for the \`updateProjectProjectLabel\` mutation."""
-input UpdateProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  projectId: UUID!
-  projectLabelId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`ProjectProjectLabel\` being updated.
-  """
-  patch: ProjectProjectLabelPatch!
+  updatedAt: Datetime
 }
 
 """The output of our update \`Setting\` mutation."""
@@ -19748,18 +19310,14 @@ type UpdateSettingPayload {
   ): SettingEdge
 }
 
-"""All input for the \`updateSettingById\` mutation."""
-input UpdateSettingByIdInput {
+"""All input for the \`updateSetting\` mutation."""
+input UpdateSettingInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Setting\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`Setting\` being updated.
@@ -19775,26 +19333,6 @@ input SettingPatch {
   createdAt: Datetime
   updatedAt: Datetime
   viewMode: String
-  billingAccountId: String
-  organizationId: String
-  subscriptionId: String
-  deletedAt: Datetime
-  deletionReason: String
-}
-
-"""All input for the \`updateSetting\` mutation."""
-input UpdateSettingInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`Setting\` being updated.
-  """
-  patch: SettingPatch!
 }
 
 """The output of our update \`Task\` mutation."""
@@ -19820,18 +19358,14 @@ type UpdateTaskPayload {
   ): TaskEdge
 }
 
-"""All input for the \`updateTaskById\` mutation."""
-input UpdateTaskByIdInput {
+"""All input for the \`updateTask\` mutation."""
+input UpdateTaskInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Task\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`Task\` being updated.
@@ -19854,89 +19388,6 @@ input TaskPatch {
   projectId: UUID
   number: Int
   dueHasTime: Boolean
-}
-
-"""All input for the \`updateTask\` mutation."""
-input UpdateTaskInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`Task\` being updated.
-  """
-  patch: TaskPatch!
-}
-
-"""The output of our update \`TaskLabel\` mutation."""
-type UpdateTaskLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`TaskLabel\` that was updated by this mutation."""
-  taskLabel: TaskLabel
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`TaskLabel\`. May be used by Relay 1."""
-  taskLabelEdge(
-    """The method to use when ordering \`TaskLabel\`."""
-    orderBy: [TaskLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): TaskLabelEdge
-}
-
-"""All input for the \`updateTaskLabelById\` mutation."""
-input UpdateTaskLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`TaskLabel\` to be updated.
-  """
-  id: ID!
-
-  """
-  An object where the defined keys will be set on the \`TaskLabel\` being updated.
-  """
-  patch: TaskLabelPatch!
-}
-
-"""
-Represents an update to a \`TaskLabel\`. Fields that are set will be updated.
-"""
-input TaskLabelPatch {
-  taskId: UUID
-  labelId: UUID
-  createdAt: Datetime
-  updatedAt: Datetime
-}
-
-"""All input for the \`updateTaskLabel\` mutation."""
-input UpdateTaskLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  taskId: UUID!
-  labelId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`TaskLabel\` being updated.
-  """
-  patch: TaskLabelPatch!
 }
 
 """The output of our update \`User\` mutation."""
@@ -19962,18 +19413,14 @@ type UpdateUserPayload {
   ): UserEdge
 }
 
-"""All input for the \`updateUserById\` mutation."""
-input UpdateUserByIdInput {
+"""All input for the \`updateUser\` mutation."""
+input UpdateUserInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`User\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`User\` being updated.
@@ -19989,21 +19436,6 @@ input UserPatch {
   avatarUrl: String
   createdAt: Datetime
   updatedAt: Datetime
-}
-
-"""All input for the \`updateUser\` mutation."""
-input UpdateUserInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`User\` being updated.
-  """
-  patch: UserPatch!
 }
 
 """The output of our update \`UserPreference\` mutation."""
@@ -20029,18 +19461,14 @@ type UpdateUserPreferencePayload {
   ): UserPreferenceEdge
 }
 
-"""All input for the \`updateUserPreferenceById\` mutation."""
-input UpdateUserPreferenceByIdInput {
+"""All input for the \`updateUserPreference\` mutation."""
+input UpdateUserPreferenceInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`UserPreference\` to be updated.
-  """
-  id: ID!
+  rowId: UUID!
 
   """
   An object where the defined keys will be set on the \`UserPreference\` being updated.
@@ -20060,21 +19488,6 @@ input UserPreferencePatch {
   updatedAt: Datetime
   viewMode: String
   pinOrder: Int
-}
-
-"""All input for the \`updateUserPreference\` mutation."""
-input UpdateUserPreferenceInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-
-  """
-  An object where the defined keys will be set on the \`UserPreference\` being updated.
-  """
-  patch: UserPreferencePatch!
 }
 
 """The output of our delete \`Assignee\` mutation."""
@@ -20099,20 +19512,6 @@ type DeleteAssigneePayload {
     """The method to use when ordering \`Assignee\`."""
     orderBy: [AssigneeOrderBy!]! = [PRIMARY_KEY_ASC]
   ): AssigneeEdge
-}
-
-"""All input for the \`deleteAssigneeById\` mutation."""
-input DeleteAssigneeByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Assignee\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteAssignee\` mutation."""
@@ -20150,20 +19549,6 @@ type DeleteColumnPayload {
   ): ColumnEdge
 }
 
-"""All input for the \`deleteColumnById\` mutation."""
-input DeleteColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Column\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deleteColumn\` mutation."""
 input DeleteColumnInput {
   """
@@ -20196,20 +19581,6 @@ type DeleteEmojiPayload {
     """The method to use when ordering \`Emoji\`."""
     orderBy: [EmojiOrderBy!]! = [PRIMARY_KEY_ASC]
   ): EmojiEdge
-}
-
-"""All input for the \`deleteEmojiById\` mutation."""
-input DeleteEmojiByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Emoji\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteEmoji\` mutation."""
@@ -20246,20 +19617,6 @@ type DeleteLabelPayload {
   ): LabelEdge
 }
 
-"""All input for the \`deleteLabelById\` mutation."""
-input DeleteLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Label\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deleteLabel\` mutation."""
 input DeleteLabelInput {
   """
@@ -20292,20 +19649,6 @@ type DeleteNotificationPreferencePayload {
     """The method to use when ordering \`NotificationPreference\`."""
     orderBy: [NotificationPreferenceOrderBy!]! = [PRIMARY_KEY_ASC]
   ): NotificationPreferenceEdge
-}
-
-"""All input for the \`deleteNotificationPreferenceById\` mutation."""
-input DeleteNotificationPreferenceByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`NotificationPreference\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteNotificationPreference\` mutation."""
@@ -20342,20 +19685,6 @@ type DeletePostPayload {
   ): PostEdge
 }
 
-"""All input for the \`deletePostById\` mutation."""
-input DeletePostByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Post\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deletePost\` mutation."""
 input DeletePostInput {
   """
@@ -20388,20 +19717,6 @@ type DeleteProjectPayload {
     """The method to use when ordering \`Project\`."""
     orderBy: [ProjectOrderBy!]! = [PRIMARY_KEY_ASC]
   ): ProjectEdge
-}
-
-"""All input for the \`deleteProjectById\` mutation."""
-input DeleteProjectByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Project\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteProject\` mutation."""
@@ -20438,70 +19753,8 @@ type DeleteProjectColumnPayload {
   ): ProjectColumnEdge
 }
 
-"""All input for the \`deleteProjectColumnById\` mutation."""
-input DeleteProjectColumnByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectColumn\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deleteProjectColumn\` mutation."""
 input DeleteProjectColumnInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-}
-
-"""The output of our delete \`ProjectLabel\` mutation."""
-type DeleteProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectLabel\` that was deleted by this mutation."""
-  projectLabel: ProjectLabel
-  deletedProjectLabelId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectLabel\`. May be used by Relay 1."""
-  projectLabelEdge(
-    """The method to use when ordering \`ProjectLabel\`."""
-    orderBy: [ProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectLabelEdge
-}
-
-"""All input for the \`deleteProjectLabelById\` mutation."""
-input DeleteProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectLabel\` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the \`deleteProjectLabel\` mutation."""
-input DeleteProjectLabelInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -20534,119 +19787,8 @@ type DeleteProjectLinkPayload {
   ): ProjectLinkEdge
 }
 
-"""All input for the \`deleteProjectLinkById\` mutation."""
-input DeleteProjectLinkByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectLink\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deleteProjectLink\` mutation."""
 input DeleteProjectLinkInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  rowId: UUID!
-}
-
-"""The output of our delete \`ProjectProjectLabel\` mutation."""
-type DeleteProjectProjectLabelPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`ProjectProjectLabel\` that was deleted by this mutation."""
-  projectProjectLabel: ProjectProjectLabel
-  deletedProjectProjectLabelId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`ProjectProjectLabel\`. May be used by Relay 1."""
-  projectProjectLabelEdge(
-    """The method to use when ordering \`ProjectProjectLabel\`."""
-    orderBy: [ProjectProjectLabelOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): ProjectProjectLabelEdge
-}
-
-"""All input for the \`deleteProjectProjectLabelById\` mutation."""
-input DeleteProjectProjectLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`ProjectProjectLabel\` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the \`deleteProjectProjectLabel\` mutation."""
-input DeleteProjectProjectLabelInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  projectId: UUID!
-  projectLabelId: UUID!
-}
-
-"""The output of our delete \`Setting\` mutation."""
-type DeleteSettingPayload {
-  """
-  The exact same \`clientMutationId\` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The \`Setting\` that was deleted by this mutation."""
-  setting: Setting
-  deletedSettingId: ID
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our \`Setting\`. May be used by Relay 1."""
-  settingEdge(
-    """The method to use when ordering \`Setting\`."""
-    orderBy: [SettingOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): SettingEdge
-}
-
-"""All input for the \`deleteSettingById\` mutation."""
-input DeleteSettingByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Setting\` to be deleted.
-  """
-  id: ID!
-}
-
-"""All input for the \`deleteSetting\` mutation."""
-input DeleteSettingInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -20677,20 +19819,6 @@ type DeleteTaskPayload {
     """The method to use when ordering \`Task\`."""
     orderBy: [TaskOrderBy!]! = [PRIMARY_KEY_ASC]
   ): TaskEdge
-}
-
-"""All input for the \`deleteTaskById\` mutation."""
-input DeleteTaskByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`Task\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteTask\` mutation."""
@@ -20725,20 +19853,6 @@ type DeleteTaskLabelPayload {
     """The method to use when ordering \`TaskLabel\`."""
     orderBy: [TaskLabelOrderBy!]! = [PRIMARY_KEY_ASC]
   ): TaskLabelEdge
-}
-
-"""All input for the \`deleteTaskLabelById\` mutation."""
-input DeleteTaskLabelByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`TaskLabel\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteTaskLabel\` mutation."""
@@ -20776,20 +19890,6 @@ type DeleteUserPayload {
   ): UserEdge
 }
 
-"""All input for the \`deleteUserById\` mutation."""
-input DeleteUserByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`User\` to be deleted.
-  """
-  id: ID!
-}
-
 """All input for the \`deleteUser\` mutation."""
 input DeleteUserInput {
   """
@@ -20822,20 +19922,6 @@ type DeleteUserPreferencePayload {
     """The method to use when ordering \`UserPreference\`."""
     orderBy: [UserPreferenceOrderBy!]! = [PRIMARY_KEY_ASC]
   ): UserPreferenceEdge
-}
-
-"""All input for the \`deleteUserPreferenceById\` mutation."""
-input DeleteUserPreferenceByIdInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-
-  """
-  The globally unique \`ID\` which will identify a single \`UserPreference\` to be deleted.
-  """
-  id: ID!
 }
 
 """All input for the \`deleteUserPreference\` mutation."""
@@ -21991,14 +21077,6 @@ type Mutation {
     input: CreateProjectColumnInput!
   ): CreateProjectColumnPayload
 
-  """Creates a single \`ProjectLabel\`."""
-  createProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateProjectLabelInput!
-  ): CreateProjectLabelPayload
-
   """Creates a single \`ProjectLink\`."""
   createProjectLink(
     """
@@ -22006,22 +21084,6 @@ type Mutation {
     """
     input: CreateProjectLinkInput!
   ): CreateProjectLinkPayload
-
-  """Creates a single \`ProjectProjectLabel\`."""
-  createProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateProjectProjectLabelInput!
-  ): CreateProjectProjectLabelPayload
-
-  """Creates a single \`Setting\`."""
-  createSetting(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateSettingInput!
-  ): CreateSettingPayload
 
   """Creates a single \`Task\`."""
   createTask(
@@ -22055,30 +21117,6 @@ type Mutation {
     input: CreateUserPreferenceInput!
   ): CreateUserPreferencePayload
 
-  """Updates a single \`Assignee\` using its globally unique id and a patch."""
-  updateAssigneeById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateAssigneeByIdInput!
-  ): UpdateAssigneePayload
-
-  """Updates a single \`Assignee\` using a unique key and a patch."""
-  updateAssignee(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateAssigneeInput!
-  ): UpdateAssigneePayload
-
-  """Updates a single \`Column\` using its globally unique id and a patch."""
-  updateColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateColumnByIdInput!
-  ): UpdateColumnPayload
-
   """Updates a single \`Column\` using a unique key and a patch."""
   updateColumn(
     """
@@ -22086,14 +21124,6 @@ type Mutation {
     """
     input: UpdateColumnInput!
   ): UpdateColumnPayload
-
-  """Updates a single \`Emoji\` using its globally unique id and a patch."""
-  updateEmojiById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateEmojiByIdInput!
-  ): UpdateEmojiPayload
 
   """Updates a single \`Emoji\` using a unique key and a patch."""
   updateEmoji(
@@ -22103,14 +21133,6 @@ type Mutation {
     input: UpdateEmojiInput!
   ): UpdateEmojiPayload
 
-  """Updates a single \`Label\` using its globally unique id and a patch."""
-  updateLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateLabelByIdInput!
-  ): UpdateLabelPayload
-
   """Updates a single \`Label\` using a unique key and a patch."""
   updateLabel(
     """
@@ -22118,16 +21140,6 @@ type Mutation {
     """
     input: UpdateLabelInput!
   ): UpdateLabelPayload
-
-  """
-  Updates a single \`NotificationPreference\` using its globally unique id and a patch.
-  """
-  updateNotificationPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateNotificationPreferenceByIdInput!
-  ): UpdateNotificationPreferencePayload
 
   """
   Updates a single \`NotificationPreference\` using a unique key and a patch.
@@ -22139,14 +21151,6 @@ type Mutation {
     input: UpdateNotificationPreferenceInput!
   ): UpdateNotificationPreferencePayload
 
-  """Updates a single \`Post\` using its globally unique id and a patch."""
-  updatePostById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdatePostByIdInput!
-  ): UpdatePostPayload
-
   """Updates a single \`Post\` using a unique key and a patch."""
   updatePost(
     """
@@ -22154,14 +21158,6 @@ type Mutation {
     """
     input: UpdatePostInput!
   ): UpdatePostPayload
-
-  """Updates a single \`Project\` using its globally unique id and a patch."""
-  updateProjectById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectByIdInput!
-  ): UpdateProjectPayload
 
   """Updates a single \`Project\` using a unique key and a patch."""
   updateProject(
@@ -22171,16 +21167,6 @@ type Mutation {
     input: UpdateProjectInput!
   ): UpdateProjectPayload
 
-  """
-  Updates a single \`ProjectColumn\` using its globally unique id and a patch.
-  """
-  updateProjectColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectColumnByIdInput!
-  ): UpdateProjectColumnPayload
-
   """Updates a single \`ProjectColumn\` using a unique key and a patch."""
   updateProjectColumn(
     """
@@ -22188,34 +21174,6 @@ type Mutation {
     """
     input: UpdateProjectColumnInput!
   ): UpdateProjectColumnPayload
-
-  """
-  Updates a single \`ProjectLabel\` using its globally unique id and a patch.
-  """
-  updateProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLabelByIdInput!
-  ): UpdateProjectLabelPayload
-
-  """Updates a single \`ProjectLabel\` using a unique key and a patch."""
-  updateProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLabelInput!
-  ): UpdateProjectLabelPayload
-
-  """
-  Updates a single \`ProjectLink\` using its globally unique id and a patch.
-  """
-  updateProjectLinkById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectLinkByIdInput!
-  ): UpdateProjectLinkPayload
 
   """Updates a single \`ProjectLink\` using a unique key and a patch."""
   updateProjectLink(
@@ -22225,32 +21183,6 @@ type Mutation {
     input: UpdateProjectLinkInput!
   ): UpdateProjectLinkPayload
 
-  """
-  Updates a single \`ProjectProjectLabel\` using its globally unique id and a patch.
-  """
-  updateProjectProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectProjectLabelByIdInput!
-  ): UpdateProjectProjectLabelPayload
-
-  """Updates a single \`ProjectProjectLabel\` using a unique key and a patch."""
-  updateProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateProjectProjectLabelInput!
-  ): UpdateProjectProjectLabelPayload
-
-  """Updates a single \`Setting\` using its globally unique id and a patch."""
-  updateSettingById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateSettingByIdInput!
-  ): UpdateSettingPayload
-
   """Updates a single \`Setting\` using a unique key and a patch."""
   updateSetting(
     """
@@ -22258,14 +21190,6 @@ type Mutation {
     """
     input: UpdateSettingInput!
   ): UpdateSettingPayload
-
-  """Updates a single \`Task\` using its globally unique id and a patch."""
-  updateTaskById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskByIdInput!
-  ): UpdateTaskPayload
 
   """Updates a single \`Task\` using a unique key and a patch."""
   updateTask(
@@ -22275,30 +21199,6 @@ type Mutation {
     input: UpdateTaskInput!
   ): UpdateTaskPayload
 
-  """Updates a single \`TaskLabel\` using its globally unique id and a patch."""
-  updateTaskLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskLabelByIdInput!
-  ): UpdateTaskLabelPayload
-
-  """Updates a single \`TaskLabel\` using a unique key and a patch."""
-  updateTaskLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTaskLabelInput!
-  ): UpdateTaskLabelPayload
-
-  """Updates a single \`User\` using its globally unique id and a patch."""
-  updateUserById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateUserByIdInput!
-  ): UpdateUserPayload
-
   """Updates a single \`User\` using a unique key and a patch."""
   updateUser(
     """
@@ -22306,16 +21206,6 @@ type Mutation {
     """
     input: UpdateUserInput!
   ): UpdateUserPayload
-
-  """
-  Updates a single \`UserPreference\` using its globally unique id and a patch.
-  """
-  updateUserPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateUserPreferenceByIdInput!
-  ): UpdateUserPreferencePayload
 
   """Updates a single \`UserPreference\` using a unique key and a patch."""
   updateUserPreference(
@@ -22325,14 +21215,6 @@ type Mutation {
     input: UpdateUserPreferenceInput!
   ): UpdateUserPreferencePayload
 
-  """Deletes a single \`Assignee\` using its globally unique id."""
-  deleteAssigneeById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteAssigneeByIdInput!
-  ): DeleteAssigneePayload
-
   """Deletes a single \`Assignee\` using a unique key."""
   deleteAssignee(
     """
@@ -22340,14 +21222,6 @@ type Mutation {
     """
     input: DeleteAssigneeInput!
   ): DeleteAssigneePayload
-
-  """Deletes a single \`Column\` using its globally unique id."""
-  deleteColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteColumnByIdInput!
-  ): DeleteColumnPayload
 
   """Deletes a single \`Column\` using a unique key."""
   deleteColumn(
@@ -22357,14 +21231,6 @@ type Mutation {
     input: DeleteColumnInput!
   ): DeleteColumnPayload
 
-  """Deletes a single \`Emoji\` using its globally unique id."""
-  deleteEmojiById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteEmojiByIdInput!
-  ): DeleteEmojiPayload
-
   """Deletes a single \`Emoji\` using a unique key."""
   deleteEmoji(
     """
@@ -22372,14 +21238,6 @@ type Mutation {
     """
     input: DeleteEmojiInput!
   ): DeleteEmojiPayload
-
-  """Deletes a single \`Label\` using its globally unique id."""
-  deleteLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteLabelByIdInput!
-  ): DeleteLabelPayload
 
   """Deletes a single \`Label\` using a unique key."""
   deleteLabel(
@@ -22389,16 +21247,6 @@ type Mutation {
     input: DeleteLabelInput!
   ): DeleteLabelPayload
 
-  """
-  Deletes a single \`NotificationPreference\` using its globally unique id.
-  """
-  deleteNotificationPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteNotificationPreferenceByIdInput!
-  ): DeleteNotificationPreferencePayload
-
   """Deletes a single \`NotificationPreference\` using a unique key."""
   deleteNotificationPreference(
     """
@@ -22406,14 +21254,6 @@ type Mutation {
     """
     input: DeleteNotificationPreferenceInput!
   ): DeleteNotificationPreferencePayload
-
-  """Deletes a single \`Post\` using its globally unique id."""
-  deletePostById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeletePostByIdInput!
-  ): DeletePostPayload
 
   """Deletes a single \`Post\` using a unique key."""
   deletePost(
@@ -22423,14 +21263,6 @@ type Mutation {
     input: DeletePostInput!
   ): DeletePostPayload
 
-  """Deletes a single \`Project\` using its globally unique id."""
-  deleteProjectById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectByIdInput!
-  ): DeleteProjectPayload
-
   """Deletes a single \`Project\` using a unique key."""
   deleteProject(
     """
@@ -22438,14 +21270,6 @@ type Mutation {
     """
     input: DeleteProjectInput!
   ): DeleteProjectPayload
-
-  """Deletes a single \`ProjectColumn\` using its globally unique id."""
-  deleteProjectColumnById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectColumnByIdInput!
-  ): DeleteProjectColumnPayload
 
   """Deletes a single \`ProjectColumn\` using a unique key."""
   deleteProjectColumn(
@@ -22455,30 +21279,6 @@ type Mutation {
     input: DeleteProjectColumnInput!
   ): DeleteProjectColumnPayload
 
-  """Deletes a single \`ProjectLabel\` using its globally unique id."""
-  deleteProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLabelByIdInput!
-  ): DeleteProjectLabelPayload
-
-  """Deletes a single \`ProjectLabel\` using a unique key."""
-  deleteProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLabelInput!
-  ): DeleteProjectLabelPayload
-
-  """Deletes a single \`ProjectLink\` using its globally unique id."""
-  deleteProjectLinkById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectLinkByIdInput!
-  ): DeleteProjectLinkPayload
-
   """Deletes a single \`ProjectLink\` using a unique key."""
   deleteProjectLink(
     """
@@ -22486,46 +21286,6 @@ type Mutation {
     """
     input: DeleteProjectLinkInput!
   ): DeleteProjectLinkPayload
-
-  """Deletes a single \`ProjectProjectLabel\` using its globally unique id."""
-  deleteProjectProjectLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectProjectLabelByIdInput!
-  ): DeleteProjectProjectLabelPayload
-
-  """Deletes a single \`ProjectProjectLabel\` using a unique key."""
-  deleteProjectProjectLabel(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteProjectProjectLabelInput!
-  ): DeleteProjectProjectLabelPayload
-
-  """Deletes a single \`Setting\` using its globally unique id."""
-  deleteSettingById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteSettingByIdInput!
-  ): DeleteSettingPayload
-
-  """Deletes a single \`Setting\` using a unique key."""
-  deleteSetting(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteSettingInput!
-  ): DeleteSettingPayload
-
-  """Deletes a single \`Task\` using its globally unique id."""
-  deleteTaskById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteTaskByIdInput!
-  ): DeleteTaskPayload
 
   """Deletes a single \`Task\` using a unique key."""
   deleteTask(
@@ -22535,14 +21295,6 @@ type Mutation {
     input: DeleteTaskInput!
   ): DeleteTaskPayload
 
-  """Deletes a single \`TaskLabel\` using its globally unique id."""
-  deleteTaskLabelById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteTaskLabelByIdInput!
-  ): DeleteTaskLabelPayload
-
   """Deletes a single \`TaskLabel\` using a unique key."""
   deleteTaskLabel(
     """
@@ -22551,14 +21303,6 @@ type Mutation {
     input: DeleteTaskLabelInput!
   ): DeleteTaskLabelPayload
 
-  """Deletes a single \`User\` using its globally unique id."""
-  deleteUserById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteUserByIdInput!
-  ): DeleteUserPayload
-
   """Deletes a single \`User\` using a unique key."""
   deleteUser(
     """
@@ -22566,14 +21310,6 @@ type Mutation {
     """
     input: DeleteUserInput!
   ): DeleteUserPayload
-
-  """Deletes a single \`UserPreference\` using its globally unique id."""
-  deleteUserPreferenceById(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: DeleteUserPreferenceByIdInput!
-  ): DeleteUserPreferencePayload
 
   """Deletes a single \`UserPreference\` using a unique key."""
   deleteUserPreference(
@@ -23603,18 +22339,6 @@ ${String(oldPlan25)}`);
           input: applyInputToInsert
         }
       },
-      createProjectLabel: {
-        plan(_, args) {
-          const $insert = pgInsertSingle(spec_resource_project_labelPgResource);
-          args.apply($insert);
-          return object({
-            result: $insert
-          });
-        },
-        args: {
-          input: applyInputToInsert
-        }
-      },
       createProjectLink: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
@@ -23633,30 +22357,6 @@ ${String(oldPlan26)}`);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToInsert
-        }
-      },
-      createProjectProjectLabel: {
-        plan(_, args) {
-          const $insert = pgInsertSingle(spec_resource_project_project_labelPgResource);
-          args.apply($insert);
-          return object({
-            result: $insert
-          });
-        },
-        args: {
-          input: applyInputToInsert
-        }
-      },
-      createSetting: {
-        plan(_, args) {
-          const $insert = pgInsertSingle(spec_resource_settingsPgResource);
-          args.apply($insert);
-          return object({
-            result: $insert
-          });
         },
         args: {
           input: applyInputToInsert
@@ -23783,32 +22483,20 @@ ${String(oldPlan35)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan62.apply(this, args);
+                $prev = oldPlan63.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteAssignee, but that function did not return a step!
-${String(oldPlan62)}`);
+${String(oldPlan63)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
               return $prev;
             },
             [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper64(smartPlan, $source, fieldArgs, info);
+            $newPlan = planWrapper65(smartPlan, $source, fieldArgs, info);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteAssigneeById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_assigneePgResource, specFromArgs_Assignee(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -23818,45 +22506,10 @@ ${String(oldPlan62)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan65.apply(this, args);
+                $prev = oldPlan66.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteColumn, but that function did not return a step!
-${String(oldPlan65)}`);
-                throw Error("Wrapped a plan function, but that function did not return a step!");
-              }
-              args[1].autoApply($prev);
-              return $prev;
-            },
-            [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper66(smartPlan, $source, fieldArgs, info);
-          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
-          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
-          return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteColumnById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_columnPgResource, specFromArgs_Column(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteEmoji: {
-        plan(...planParams) {
-          const smartPlan = (...overrideParams) => {
-              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan67.apply(this, args);
-              if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteEmoji, but that function did not return a step!
-${String(oldPlan67)}`);
+${String(oldPlan66)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
@@ -23872,13 +22525,24 @@ ${String(oldPlan67)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteEmojiById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_emojiPgResource, specFromArgs_Emoji(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
+      deleteEmoji: {
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan68.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.deleteEmoji, but that function did not return a step!
+${String(oldPlan68)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper68(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -23888,45 +22552,10 @@ ${String(oldPlan67)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan68.apply(this, args);
+                $prev = oldPlan69.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteLabel, but that function did not return a step!
-${String(oldPlan68)}`);
-                throw Error("Wrapped a plan function, but that function did not return a step!");
-              }
-              args[1].autoApply($prev);
-              return $prev;
-            },
-            [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper69(smartPlan, $source, fieldArgs, info);
-          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
-          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
-          return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteLabelById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_labelPgResource, specFromArgs_Label(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteNotificationPreference: {
-        plan(...planParams) {
-          const smartPlan = (...overrideParams) => {
-              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan70.apply(this, args);
-              if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteNotificationPreference, but that function did not return a step!
-${String(oldPlan70)}`);
+${String(oldPlan69)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
@@ -23942,13 +22571,24 @@ ${String(oldPlan70)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteNotificationPreferenceById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_notification_preferencePgResource, specFromArgs_NotificationPreference(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
+      deleteNotificationPreference: {
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan71.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.deleteNotificationPreference, but that function did not return a step!
+${String(oldPlan71)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper71(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -23958,32 +22598,20 @@ ${String(oldPlan70)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan71.apply(this, args);
+                $prev = oldPlan72.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deletePost, but that function did not return a step!
-${String(oldPlan71)}`);
+${String(oldPlan72)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
               return $prev;
             },
             [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper73(smartPlan, $source, fieldArgs, info);
+            $newPlan = planWrapper74(smartPlan, $source, fieldArgs, info);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deletePostById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_postPgResource, specFromArgs_Post(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -23993,45 +22621,10 @@ ${String(oldPlan71)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan74.apply(this, args);
+                $prev = oldPlan75.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteProject, but that function did not return a step!
-${String(oldPlan74)}`);
-                throw Error("Wrapped a plan function, but that function did not return a step!");
-              }
-              args[1].autoApply($prev);
-              return $prev;
-            },
-            [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper78(smartPlan, $source, fieldArgs, info);
-          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
-          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
-          return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_projectPgResource, specFromArgs_Project(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectColumn: {
-        plan(...planParams) {
-          const smartPlan = (...overrideParams) => {
-              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan79.apply(this, args);
-              if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteProjectColumn, but that function did not return a step!
-${String(oldPlan79)}`);
+${String(oldPlan75)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
@@ -24047,51 +22640,13 @@ ${String(oldPlan79)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteProjectColumnById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_columnPgResource, specFromArgs_ProjectColumn(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectLabel: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_labelPgResource, {
-            id: args.getRaw(['input', "rowId"])
-          });
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectLabelById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_labelPgResource, specFromArgs_ProjectLabel(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectLink: {
+      deleteProjectColumn: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
                 $prev = oldPlan80.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteProjectLink, but that function did not return a step!
+                console.error(`Wrapped a plan function at Mutation.deleteProjectColumn, but that function did not return a step!
 ${String(oldPlan80)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
@@ -24108,66 +22663,24 @@ ${String(oldPlan80)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteProjectLinkById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_linkPgResource, specFromArgs_ProjectLink(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectProjectLabel: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_project_labelPgResource, {
-            project_id: args.getRaw(['input', "projectId"]),
-            project_label_id: args.getRaw(['input', "projectLabelId"])
-          });
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteProjectProjectLabelById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_project_project_labelPgResource, specFromArgs_ProjectProjectLabel(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteSetting: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_settingsPgResource, {
-            id: args.getRaw(['input', "rowId"])
-          });
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteSettingById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_settingsPgResource, specFromArgs_Setting(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
+      deleteProjectLink: {
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan81.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.deleteProjectLink, but that function did not return a step!
+${String(oldPlan81)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper81(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24177,32 +22690,20 @@ ${String(oldPlan80)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan81.apply(this, args);
+                $prev = oldPlan82.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteTask, but that function did not return a step!
-${String(oldPlan81)}`);
+${String(oldPlan82)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
               return $prev;
             },
             [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper83(smartPlan, $source, fieldArgs, info);
+            $newPlan = planWrapper84(smartPlan, $source, fieldArgs, info);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteTaskById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_taskPgResource, specFromArgs_Task(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24212,45 +22713,10 @@ ${String(oldPlan81)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan84.apply(this, args);
+                $prev = oldPlan85.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.deleteTaskLabel, but that function did not return a step!
-${String(oldPlan84)}`);
-                throw Error("Wrapped a plan function, but that function did not return a step!");
-              }
-              args[1].autoApply($prev);
-              return $prev;
-            },
-            [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper85(smartPlan, $source, fieldArgs, info);
-          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
-          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
-          return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteTaskLabelById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_task_labelPgResource, specFromArgs_TaskLabel(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteUser: {
-        plan(...planParams) {
-          const smartPlan = (...overrideParams) => {
-              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan86.apply(this, args);
-              if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteUser, but that function did not return a step!
-${String(oldPlan86)}`);
+${String(oldPlan85)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
@@ -24266,25 +22732,13 @@ ${String(oldPlan86)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteUserById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_userPgResource, specFromArgs_User(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      deleteUserPreference: {
+      deleteUser: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
                 $prev = oldPlan87.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.deleteUserPreference, but that function did not return a step!
+                console.error(`Wrapped a plan function at Mutation.deleteUser, but that function did not return a step!
 ${String(oldPlan87)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
@@ -24301,13 +22755,24 @@ ${String(oldPlan87)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      deleteUserPreferenceById: {
-        plan(_$root, args) {
-          const $delete = pgDeleteSingle(spec_resource_user_preferencePgResource, specFromArgs_UserPreference(args));
-          args.apply($delete);
-          return object({
-            result: $delete
-          });
+      deleteUserPreference: {
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan88.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.deleteUserPreference, but that function did not return a step!
+${String(oldPlan88)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper88(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24343,7 +22808,7 @@ ${String(Mutation_moveTask_plan)}`);
             return $prev;
           },
           [$source, fieldArgs, info] = planParams,
-          $newPlan = planWrapper88(smartPlan, $source, fieldArgs, info);
+          $newPlan = planWrapper89(smartPlan, $source, fieldArgs, info);
         if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
         if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
         return $newPlan;
@@ -24425,33 +22890,6 @@ ${String(Mutation_moveTask_plan)}`);
           return setWebhookEndpointEnabled(input.id, organizationId, input.enabled);
         }, !1);
       },
-      updateAssignee: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_assigneePgResource, {
-            task_id: args.getRaw(['input', "taskId"]),
-            user_id: args.getRaw(['input', "userId"])
-          });
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateAssigneeById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_assigneePgResource, specFromArgs_Assignee(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updateColumn: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
@@ -24470,18 +22908,6 @@ ${String(oldPlan36)}`);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateColumnById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_columnPgResource, specFromArgs_Column(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24510,18 +22936,6 @@ ${String(oldPlan39)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateEmojiById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_emojiPgResource, specFromArgs_Emoji(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updateLabel: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
@@ -24540,18 +22954,6 @@ ${String(oldPlan40)}`);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateLabelById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_labelPgResource, specFromArgs_Label(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24580,18 +22982,6 @@ ${String(oldPlan42)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateNotificationPreferenceById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_notification_preferencePgResource, specFromArgs_NotificationPreference(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updatePost: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
@@ -24610,18 +23000,6 @@ ${String(oldPlan43)}`);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updatePostById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_postPgResource, specFromArgs_Post(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24650,18 +23028,6 @@ ${String(oldPlan48)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateProjectById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_projectPgResource, specFromArgs_Project(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updateProjectColumn: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
@@ -24680,44 +23046,6 @@ ${String(oldPlan53)}`);
           if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
           if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
           return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateProjectColumnById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_columnPgResource, specFromArgs_ProjectColumn(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateProjectLabel: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_labelPgResource, {
-            id: args.getRaw(['input', "rowId"])
-          });
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateProjectLabelById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_labelPgResource, specFromArgs_ProjectLabel(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24746,66 +23074,24 @@ ${String(oldPlan54)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateProjectLinkById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_linkPgResource, specFromArgs_ProjectLink(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateProjectProjectLabel: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_project_labelPgResource, {
-            project_id: args.getRaw(['input', "projectId"]),
-            project_label_id: args.getRaw(['input', "projectLabelId"])
-          });
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateProjectProjectLabelById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_project_project_labelPgResource, specFromArgs_ProjectProjectLabel(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updateSetting: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_settingsPgResource, {
-            id: args.getRaw(['input', "rowId"])
-          });
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateSettingById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_settingsPgResource, specFromArgs_Setting(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan55.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.updateSetting, but that function did not return a step!
+${String(oldPlan55)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper55(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -24815,10 +23101,10 @@ ${String(oldPlan54)}`);
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan55.apply(this, args);
+                $prev = oldPlan56.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
                 console.error(`Wrapped a plan function at Mutation.updateTask, but that function did not return a step!
-${String(oldPlan55)}`);
+${String(oldPlan56)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
               args[1].autoApply($prev);
@@ -24834,87 +23120,13 @@ ${String(oldPlan55)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateTaskById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_taskPgResource, specFromArgs_Task(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateTaskLabel: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_task_labelPgResource, {
-            task_id: args.getRaw(['input', "taskId"]),
-            label_id: args.getRaw(['input', "labelId"])
-          });
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateTaskLabelById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_task_labelPgResource, specFromArgs_TaskLabel(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
       updateUser: {
-        plan(...planParams) {
-          const smartPlan = (...overrideParams) => {
-              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
-                $prev = oldPlan60.apply(this, args);
-              if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.updateUser, but that function did not return a step!
-${String(oldPlan60)}`);
-                throw Error("Wrapped a plan function, but that function did not return a step!");
-              }
-              args[1].autoApply($prev);
-              return $prev;
-            },
-            [$source, fieldArgs, info] = planParams,
-            $newPlan = planWrapper60(smartPlan, $source, fieldArgs, info);
-          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
-          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
-          return $newPlan;
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateUserById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_userPgResource, specFromArgs_User(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
-        },
-        args: {
-          input: applyInputToUpdateOrDelete
-        }
-      },
-      updateUserPreference: {
         plan(...planParams) {
           const smartPlan = (...overrideParams) => {
               const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
                 $prev = oldPlan61.apply(this, args);
               if (!($prev instanceof ExecutableStep)) {
-                console.error(`Wrapped a plan function at Mutation.updateUserPreference, but that function did not return a step!
+                console.error(`Wrapped a plan function at Mutation.updateUser, but that function did not return a step!
 ${String(oldPlan61)}`);
                 throw Error("Wrapped a plan function, but that function did not return a step!");
               }
@@ -24931,13 +23143,24 @@ ${String(oldPlan61)}`);
           input: applyInputToUpdateOrDelete
         }
       },
-      updateUserPreferenceById: {
-        plan(_$root, args) {
-          const $update = pgUpdateSingle(spec_resource_user_preferencePgResource, specFromArgs_UserPreference(args));
-          args.apply($update);
-          return object({
-            result: $update
-          });
+      updateUserPreference: {
+        plan(...planParams) {
+          const smartPlan = (...overrideParams) => {
+              const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
+                $prev = oldPlan62.apply(this, args);
+              if (!($prev instanceof ExecutableStep)) {
+                console.error(`Wrapped a plan function at Mutation.updateUserPreference, but that function did not return a step!
+${String(oldPlan62)}`);
+                throw Error("Wrapped a plan function, but that function did not return a step!");
+              }
+              args[1].autoApply($prev);
+              return $prev;
+            },
+            [$source, fieldArgs, info] = planParams,
+            $newPlan = planWrapper62(smartPlan, $source, fieldArgs, info);
+          if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
+          if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
+          return $newPlan;
         },
         args: {
           input: applyInputToUpdateOrDelete
@@ -25378,15 +23601,6 @@ ${String(oldPlan61)}`);
       query: queryPlan
     }
   },
-  CreateProjectLabelPayload: {
-    assertStep: assertStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      projectLabel: planCreatePayloadResult,
-      projectLabelEdge: CreateProjectLabelPayload_projectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
   CreateProjectLinkPayload: {
     assertStep: assertStep,
     plans: {
@@ -25403,24 +23617,6 @@ ${String(oldPlan61)}`);
       project: planCreatePayloadResult,
       projectEdge: CreateProjectPayload_projectEdgePlan,
       query: queryPlan
-    }
-  },
-  CreateProjectProjectLabelPayload: {
-    assertStep: assertStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      projectProjectLabel: planCreatePayloadResult,
-      projectProjectLabelEdge: CreateProjectProjectLabelPayload_projectProjectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
-  CreateSettingPayload: {
-    assertStep: assertStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      query: queryPlan,
-      setting: planCreatePayloadResult,
-      settingEdge: CreateSettingPayload_settingEdgePlan
     }
   },
   CreateTaskLabelPayload: {
@@ -25565,20 +23761,6 @@ ${String(oldPlan61)}`);
       query: queryPlan
     }
   },
-  DeleteProjectLabelPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      deletedProjectLabelId($object) {
-        const $record = $object.getStepForKey("result"),
-          specifier = nodeIdHandler_ProjectLabel.plan($record);
-        return lambda(specifier, base64JSONNodeIdCodec.encode);
-      },
-      projectLabel: planCreatePayloadResult,
-      projectLabelEdge: CreateProjectLabelPayload_projectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
   DeleteProjectLinkPayload: {
     assertStep: ObjectStep,
     plans: {
@@ -25605,34 +23787,6 @@ ${String(oldPlan61)}`);
       project: planCreatePayloadResult,
       projectEdge: CreateProjectPayload_projectEdgePlan,
       query: queryPlan
-    }
-  },
-  DeleteProjectProjectLabelPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      deletedProjectProjectLabelId($object) {
-        const $record = $object.getStepForKey("result"),
-          specifier = nodeIdHandler_ProjectProjectLabel.plan($record);
-        return lambda(specifier, base64JSONNodeIdCodec.encode);
-      },
-      projectProjectLabel: planCreatePayloadResult,
-      projectProjectLabelEdge: CreateProjectProjectLabelPayload_projectProjectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
-  DeleteSettingPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      deletedSettingId($object) {
-        const $record = $object.getStepForKey("result"),
-          specifier = nodeIdHandler_Setting.plan($record);
-        return lambda(specifier, base64JSONNodeIdCodec.encode);
-      },
-      query: queryPlan,
-      setting: planCreatePayloadResult,
-      settingEdge: CreateSettingPayload_settingEdgePlan
     }
   },
   DeleteTaskLabelPayload: {
@@ -27037,15 +25191,6 @@ ${String(oldPlan61)}`);
       }
     }
   },
-  UpdateAssigneePayload: {
-    assertStep: ObjectStep,
-    plans: {
-      assignee: planCreatePayloadResult,
-      assigneeEdge: CreateAssigneePayload_assigneeEdgePlan,
-      clientMutationId: getClientMutationIdForCreatePlan,
-      query: queryPlan
-    }
-  },
   UpdateColumnPayload: {
     assertStep: ObjectStep,
     plans: {
@@ -27100,15 +25245,6 @@ ${String(oldPlan61)}`);
       query: queryPlan
     }
   },
-  UpdateProjectLabelPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      projectLabel: planCreatePayloadResult,
-      projectLabelEdge: CreateProjectLabelPayload_projectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
   UpdateProjectLinkPayload: {
     assertStep: ObjectStep,
     plans: {
@@ -27127,31 +25263,15 @@ ${String(oldPlan61)}`);
       query: queryPlan
     }
   },
-  UpdateProjectProjectLabelPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      projectProjectLabel: planCreatePayloadResult,
-      projectProjectLabelEdge: CreateProjectProjectLabelPayload_projectProjectLabelEdgePlan,
-      query: queryPlan
-    }
-  },
   UpdateSettingPayload: {
     assertStep: ObjectStep,
     plans: {
       clientMutationId: getClientMutationIdForCreatePlan,
       query: queryPlan,
       setting: planCreatePayloadResult,
-      settingEdge: CreateSettingPayload_settingEdgePlan
-    }
-  },
-  UpdateTaskLabelPayload: {
-    assertStep: ObjectStep,
-    plans: {
-      clientMutationId: getClientMutationIdForCreatePlan,
-      query: queryPlan,
-      taskLabel: planCreatePayloadResult,
-      taskLabelEdge: CreateTaskLabelPayload_taskLabelEdgePlan
+      settingEdge($mutation, fieldArgs) {
+        return pgMutationPayloadEdge(spec_resource_settingsPgResource, settingsUniques[0].attributes, $mutation, fieldArgs);
+      }
     }
   },
   UpdateTaskPayload: {
@@ -27715,17 +25835,9 @@ export const inputObjects = {
     baked: createObjectAndApplyChildren,
     plans: {
       createdAt: AssigneeInput_createdAtApply,
-      deletedAt: AssigneeInput_deletedAtApply,
-      taskId: AssigneeInput_taskIdApply,
-      updatedAt: AssigneeInput_updatedAtApply,
-      userId: AssigneeInput_userIdApply
-    }
-  },
-  AssigneePatch: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      createdAt: AssigneeInput_createdAtApply,
-      deletedAt: AssigneeInput_deletedAtApply,
+      deletedAt(obj, val, info) {
+        obj.set("deleted_at", bakedInputRuntime(info.schema, info.field.type, val));
+      },
       taskId: AssigneeInput_taskIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       userId: AssigneeInput_userIdApply
@@ -28435,7 +26547,6 @@ export const inputObjects = {
       icon: ColumnInput_iconApply,
       index: ColumnInput_indexApply,
       isDone: ColumnInput_isDoneApply,
-      projectId: ColumnInput_projectIdApply,
       rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
@@ -28497,28 +26608,10 @@ export const inputObjects = {
       project: applyCreateFields
     }
   },
-  CreateProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      projectLabel: applyCreateFields
-    }
-  },
   CreateProjectLinkInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       projectLink: applyCreateFields
-    }
-  },
-  CreateProjectProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      projectProjectLabel: applyCreateFields
-    }
-  },
-  CreateSettingInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      setting: applyCreateFields
     }
   },
   CreateTaskInput: {
@@ -28560,17 +26653,7 @@ export const inputObjects = {
       notIn: pgAggregatesApply_notIn
     }
   },
-  DeleteAssigneeByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteAssigneeInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteColumnByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
@@ -28580,17 +26663,7 @@ export const inputObjects = {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeleteEmojiByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteEmojiInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteLabelByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
@@ -28600,32 +26673,12 @@ export const inputObjects = {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeleteNotificationPreferenceByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteNotificationPreferenceInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeletePostByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeletePostInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectColumnByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
@@ -28640,47 +26693,7 @@ export const inputObjects = {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeleteProjectLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectLinkByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteProjectLinkInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectProjectLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteProjectProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteSettingByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteSettingInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteTaskByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
@@ -28690,27 +26703,12 @@ export const inputObjects = {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeleteTaskLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteTaskLabelInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
   },
-  DeleteUserByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
   DeleteUserInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate
-    }
-  },
-  DeleteUserPreferenceByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate
     }
@@ -28891,7 +26889,9 @@ export const inputObjects = {
     plans: {
       createdAt: AssigneeInput_createdAtApply,
       emoji: EmojiInput_emojiApply,
-      postId: EmojiInput_postIdApply,
+      postId(obj, val, info) {
+        obj.set("post_id", bakedInputRuntime(info.schema, info.field.type, val));
+      },
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       userId: AssigneeInput_userIdApply
@@ -28902,7 +26902,6 @@ export const inputObjects = {
     plans: {
       createdAt: AssigneeInput_createdAtApply,
       emoji: EmojiInput_emojiApply,
-      postId: EmojiInput_postIdApply,
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       userId: AssigneeInput_userIdApply
@@ -29185,8 +27184,6 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       icon: ColumnInput_iconApply,
       name: LabelInput_nameApply,
-      organizationId: LabelInput_organizationIdApply,
-      projectId: ColumnInput_projectIdApply,
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -29629,7 +27626,6 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       description: PostInput_descriptionApply,
       rowId: ColumnInput_rowIdApply,
-      taskId: AssigneeInput_taskIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -29857,7 +27853,6 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       icon: ColumnInput_iconApply,
       index: ColumnInput_indexApply,
-      organizationId: LabelInput_organizationIdApply,
       rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
@@ -30464,30 +28459,6 @@ export const inputObjects = {
       }
     }
   },
-  ProjectLabelInput: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      color: LabelInput_colorApply,
-      createdAt: AssigneeInput_createdAtApply,
-      icon: ColumnInput_iconApply,
-      name: LabelInput_nameApply,
-      organizationId: LabelInput_organizationIdApply,
-      rowId: ColumnInput_rowIdApply,
-      updatedAt: AssigneeInput_updatedAtApply
-    }
-  },
-  ProjectLabelPatch: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      color: LabelInput_colorApply,
-      createdAt: AssigneeInput_createdAtApply,
-      icon: ColumnInput_iconApply,
-      name: LabelInput_nameApply,
-      organizationId: LabelInput_organizationIdApply,
-      rowId: ColumnInput_rowIdApply,
-      updatedAt: AssigneeInput_updatedAtApply
-    }
-  },
   ProjectLabelToManyProjectProjectLabelFilter: {
     plans: {
       aggregates: TaskToManyAssigneeFilter_aggregatesApply,
@@ -30737,7 +28708,6 @@ export const inputObjects = {
     plans: {
       createdAt: AssigneeInput_createdAtApply,
       order: ProjectLinkInput_orderApply,
-      projectId: ColumnInput_projectIdApply,
       rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply,
@@ -30806,7 +28776,6 @@ export const inputObjects = {
       isPublic: ProjectInput_isPublicApply,
       name: LabelInput_nameApply,
       nextTaskNumber: ProjectInput_nextTaskNumberApply,
-      organizationId: LabelInput_organizationIdApply,
       prefix: ProjectInput_prefixApply,
       projectColumnId: ProjectInput_projectColumnIdApply,
       rowId: ColumnInput_rowIdApply,
@@ -30936,22 +28905,6 @@ export const inputObjects = {
       createdAt($having) {
         return pgAggregatesApplyAttributeFilter(pgAggregateSpec_varianceSample, spec_projectProjectLabel.attributes.created_at, "created_at", $having);
       }
-    }
-  },
-  ProjectProjectLabelInput: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      createdAt: AssigneeInput_createdAtApply,
-      projectId: ColumnInput_projectIdApply,
-      projectLabelId: ProjectProjectLabelInput_projectLabelIdApply
-    }
-  },
-  ProjectProjectLabelPatch: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      createdAt: AssigneeInput_createdAtApply,
-      projectId: ColumnInput_projectIdApply,
-      projectLabelId: ProjectProjectLabelInput_projectLabelIdApply
     }
   },
   ProjectStddevPopulationAggregateFilter: {
@@ -31224,32 +29177,13 @@ export const inputObjects = {
       }
     }
   },
-  SettingInput: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      billingAccountId: SettingInput_billingAccountIdApply,
-      createdAt: AssigneeInput_createdAtApply,
-      deletedAt: AssigneeInput_deletedAtApply,
-      deletionReason: SettingInput_deletionReasonApply,
-      organizationId: LabelInput_organizationIdApply,
-      rowId: ColumnInput_rowIdApply,
-      subscriptionId: SettingInput_subscriptionIdApply,
-      updatedAt: AssigneeInput_updatedAtApply,
-      viewMode: SettingInput_viewModeApply
-    }
-  },
   SettingPatch: {
     baked: createObjectAndApplyChildren,
     plans: {
-      billingAccountId: SettingInput_billingAccountIdApply,
       createdAt: AssigneeInput_createdAtApply,
-      deletedAt: AssigneeInput_deletedAtApply,
-      deletionReason: SettingInput_deletionReasonApply,
-      organizationId: LabelInput_organizationIdApply,
       rowId: ColumnInput_rowIdApply,
-      subscriptionId: SettingInput_subscriptionIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
-      viewMode: SettingInput_viewModeApply
+      viewMode: UserPreferenceInput_viewModeApply
     }
   },
   StringFilter: {
@@ -31955,16 +29889,9 @@ export const inputObjects = {
     baked: createObjectAndApplyChildren,
     plans: {
       createdAt: AssigneeInput_createdAtApply,
-      labelId: TaskLabelInput_labelIdApply,
-      taskId: AssigneeInput_taskIdApply,
-      updatedAt: AssigneeInput_updatedAtApply
-    }
-  },
-  TaskLabelPatch: {
-    baked: createObjectAndApplyChildren,
-    plans: {
-      createdAt: AssigneeInput_createdAtApply,
-      labelId: TaskLabelInput_labelIdApply,
+      labelId(obj, val, info) {
+        obj.set("label_id", bakedInputRuntime(info.schema, info.field.type, val));
+      },
       taskId: AssigneeInput_taskIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -32068,31 +29995,7 @@ export const inputObjects = {
       }
     }
   },
-  UpdateAssigneeByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateAssigneeInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateColumnByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdateColumnInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateEmojiByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
@@ -32104,19 +30007,7 @@ export const inputObjects = {
       patch: applyCreateFields
     }
   },
-  UpdateLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdateLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateNotificationPreferenceByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
@@ -32128,25 +30019,7 @@ export const inputObjects = {
       patch: applyCreateFields
     }
   },
-  UpdatePostByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdatePostInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectColumnByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
@@ -32164,43 +30037,7 @@ export const inputObjects = {
       patch: applyCreateFields
     }
   },
-  UpdateProjectLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectLinkByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdateProjectLinkInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectProjectLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateProjectProjectLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateSettingByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
@@ -32212,43 +30049,13 @@ export const inputObjects = {
       patch: applyCreateFields
     }
   },
-  UpdateTaskByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdateTaskInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
     }
   },
-  UpdateTaskLabelByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateTaskLabelInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateUserByIdInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
   UpdateUserInput: {
-    plans: {
-      clientMutationId: applyClientMutationIdForCreate,
-      patch: applyCreateFields
-    }
-  },
-  UpdateUserPreferenceByIdInput: {
     plans: {
       clientMutationId: applyClientMutationIdForCreate,
       patch: applyCreateFields
@@ -32827,7 +30634,7 @@ export const inputObjects = {
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       userId: AssigneeInput_userIdApply,
-      viewMode: SettingInput_viewModeApply
+      viewMode: UserPreferenceInput_viewModeApply
     }
   },
   UserPreferenceMaxAggregateFilter: {
@@ -32854,7 +30661,7 @@ export const inputObjects = {
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       userId: AssigneeInput_userIdApply,
-      viewMode: SettingInput_viewModeApply
+      viewMode: UserPreferenceInput_viewModeApply
     }
   },
   UserPreferenceStddevPopulationAggregateFilter: {

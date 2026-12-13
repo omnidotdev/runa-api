@@ -55,11 +55,14 @@ async function verifyAccessToken(token: string): Promise<UserInfoClaims> {
  */
 const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
   try {
-    // API-token principal (ACCEPT_API_TOKENS on + a valid `runa_` token,
-    // resolved in createGraphqlContext): the request acts as the token's
-    // creator. Load that user directly, bypassing the Gatekeeper userinfo path
-    // (a token is not an OIDC session). Per-operation scopes are then enforced
-    // by the scope-gate plugin; Warden still bounds access to this user.
+    // API-token principal (ACCEPT_API_TOKENS on + a valid `runa_` token whose
+    // creator is still a member of its workspace, resolved in
+    // createGraphqlContext): the request acts as the token's creator. Load that
+    // user directly, bypassing the Gatekeeper userinfo path (a token is not an
+    // OIDC session). Per-operation scopes are then enforced by the scope-gate
+    // plugin, and every permission check runs on the request's authz cache,
+    // which is bound to the token's workspace, so the creator's other
+    // workspaces stay out of reach
     if (ctx.apiTokenPrincipal) {
       const [tokenUser] = await ctx.db
         .select()

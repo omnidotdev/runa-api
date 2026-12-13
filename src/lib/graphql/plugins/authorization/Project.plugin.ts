@@ -1,5 +1,5 @@
 import { EXPORTABLE } from "graphile-export";
-import { context, sideEffect } from "postgraphile/grafast";
+import { constant, context, sideEffect } from "postgraphile/grafast";
 import { wrapPlans } from "postgraphile/utils";
 
 import { checkPermission } from "lib/authz";
@@ -14,7 +14,9 @@ import type { MutationScope } from "./types";
  * Validate project permissions via PDP.
  *
  * - Create: Admin permission on organization required (with tier limits)
- * - Update: Admin permission on project required
+ * - Update: Admin permission on project required; a new status column must
+ *   belong to the project's own workspace. The workspace itself is not
+ *   patchable (see SmartTag.plugin.ts), so a project never changes workspace
  * - Delete: Admin permission on project required
  *
  * Note: Member tuples are synced to PDP by IDP (Gatekeeper), so we rely
@@ -23,6 +25,7 @@ import type { MutationScope } from "./types";
 const validatePermissions = (propName: string, scope: MutationScope) =>
   EXPORTABLE(
     (
+      constant,
       context,
       sideEffect,
       checkPermission,
@@ -34,6 +37,12 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
     ): PlanWrapperFn =>
       (plan, _, fieldArgs) => {
         const $input = fieldArgs.getRaw(["input", propName]);
+        // Only updateProject carries a `patch`; reading it for other mutations
+        // would throw (getRaw on a missing input field), so gate on scope
+        const $patch =
+          scope === "update"
+            ? fieldArgs.getRaw(["input", "patch"])
+            : constant(null);
         const $observer = context().get("observer");
         const $db = context().get("db");
         const $withPgClient = context().get("withPgClient");
@@ -41,9 +50,18 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
         const $accessToken = context().get("accessToken");
 
         sideEffect(
-          [$input, $observer, $db, $withPgClient, $authzCache, $accessToken],
+          [
+            $input,
+            $patch,
+            $observer,
+            $db,
+            $withPgClient,
+            $authzCache,
+            $accessToken,
+          ],
           async ([
             input,
+            patch,
             observer,
             db,
             withPgClient,
@@ -105,6 +123,29 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 authzCache,
               );
               if (!allowed) throw new Error("Unauthorized");
+
+              // A project's status column is a workspace-level row; moving the
+              // project to another column must stay within its own workspace
+              const targetProjectColumnId = (
+                patch as { projectColumnId?: string } | null
+              )?.projectColumnId;
+              if (scope === "update" && targetProjectColumnId) {
+                const [project, projectColumn] = await Promise.all([
+                  db.query.projects.findFirst({
+                    where: (table, { eq }) => eq(table.id, projectId),
+                    columns: { organizationId: true },
+                  }),
+                  db.query.projectColumns.findFirst({
+                    where: (table, { eq }) =>
+                      eq(table.id, targetProjectColumnId),
+                    columns: { organizationId: true },
+                  }),
+                ]);
+                if (!project) throw new Error("Project not found");
+                if (projectColumn?.organizationId !== project.organizationId) {
+                  throw new Error("Project column not found");
+                }
+              }
             }
           },
         );
@@ -112,6 +153,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
         return plan();
       },
     [
+      constant,
       context,
       sideEffect,
       checkPermission,

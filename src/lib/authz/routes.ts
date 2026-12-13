@@ -91,6 +91,7 @@ const authzRoutes = new Elysia({ prefix: "/authz" })
         actual: result.actual,
         missing: result.missing,
         orphaned: result.orphaned,
+        stale: result.stale,
         written: result.written,
         deleted: result.deleted,
         dryRun: result.dryRun,
@@ -98,6 +99,7 @@ const authzRoutes = new Elysia({ prefix: "/authz" })
         ...(result.dryRun && {
           missingTuples: result.missingTuples,
           orphanedTuples: result.orphanedTuples,
+          staleTuples: result.staleTuples,
         }),
         reconciledAt: new Date().toISOString(),
       };
