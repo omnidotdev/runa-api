@@ -11,7 +11,8 @@ import type { MutationScope } from "./types";
 /**
  * Validate emoji (reaction) permissions via PDP.
  *
- * - Create: Member permission on project required
+ * - Create: Member permission on project required, and the reaction is the
+ *   caller's own
  * - Update: Member permission on project required
  * - Delete: Member permission on project required
  */
@@ -32,7 +33,10 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
             if (!accessToken) throw new Error("Unauthorized");
 
             if (scope === "create") {
-              const postId = (input as InsertEmoji).postId;
+              const { postId, userId } = input as InsertEmoji;
+
+              // A reaction is the caller's own, never added on someone's behalf
+              if (userId !== observer.id) throw new Error("Unauthorized");
 
               // Get post to find project for AuthZ check
               const post = await db.query.posts.findFirst({

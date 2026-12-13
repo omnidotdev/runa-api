@@ -18,7 +18,7 @@ import sharp from "sharp";
 import { checkPermission } from "lib/authz";
 import { protectRoutes } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
-import { attachments, projects, tasks, users } from "lib/db/schema";
+import { attachments, posts, projects, tasks, users } from "lib/db/schema";
 import { isWithinLimit } from "lib/entitlements";
 import { buildResourceEvent } from "lib/events/resourceEvent";
 import {
@@ -92,6 +92,20 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
       if (!allowed) {
         set.status = 403;
         return { error: "Forbidden" };
+      }
+    }
+
+    // A file dropped into a comment must name a comment on this same task, so
+    // an upload never attaches to a comment in another project or workspace
+    if (postId) {
+      const [post] = await dbPool
+        .select({ taskId: posts.taskId })
+        .from(posts)
+        .where(eq(posts.id, postId))
+        .limit(1);
+      if (post?.taskId !== taskId) {
+        set.status = 404;
+        return { error: "Comment not found" };
       }
     }
 

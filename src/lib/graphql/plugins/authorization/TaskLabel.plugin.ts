@@ -9,7 +9,8 @@ import type { PlanWrapperFn } from "postgraphile/utils";
 
 /**
  * Validate create task label permissions via PDP.
- * Member permission on project required.
+ * Member permission on project required, and the label must be one of the
+ * task's project or a shared label of the project's workspace.
  */
 const validateCreatePermissions = (): PlanWrapperFn =>
   EXPORTABLE(
@@ -27,12 +28,13 @@ const validateCreatePermissions = (): PlanWrapperFn =>
             if (!observer) throw new Error("Unauthorized");
             if (!accessToken) throw new Error("Unauthorized");
 
-            const taskId = (input as InsertTaskLabel).taskId;
+            const { taskId, labelId } = input as InsertTaskLabel;
 
             // Get task to find project for AuthZ check
             const task = await db.query.tasks.findFirst({
               where: (table, { eq }) => eq(table.id, taskId),
               columns: { projectId: true },
+              with: { project: { columns: { organizationId: true } } },
             });
             if (!task) throw new Error("Task not found");
 
@@ -45,6 +47,17 @@ const validateCreatePermissions = (): PlanWrapperFn =>
               authzCache,
             );
             if (!allowed) throw new Error("Unauthorized");
+
+            // A label is scoped to one project or one workspace; only the
+            // task's own project and workspace labels may be attached
+            const label = await db.query.labels.findFirst({
+              where: (table, { eq }) => eq(table.id, labelId),
+              columns: { projectId: true, organizationId: true },
+            });
+            const inScope = label?.projectId
+              ? label.projectId === task.projectId
+              : label?.organizationId === task.project.organizationId;
+            if (!label || !inScope) throw new Error("Label not found");
           },
         );
 

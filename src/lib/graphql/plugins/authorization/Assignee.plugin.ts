@@ -11,7 +11,9 @@ import type { PlanWrapperFn } from "postgraphile/utils";
 
 /**
  * Validate create assignee permissions via PDP.
- * Member permission on project required, with tier limits check.
+ * Member permission on project required, with tier limits check. The assignee
+ * must be a member of the task's workspace, so a task is never assigned (and
+ * its title never emailed) to someone outside it.
  */
 const validateCreatePermissions = (): PlanWrapperFn =>
   EXPORTABLE(
@@ -36,7 +38,7 @@ const validateCreatePermissions = (): PlanWrapperFn =>
             if (!observer) throw new Error("Unauthorized");
             if (!accessToken) throw new Error("Unauthorized");
 
-            const taskId = (input as InsertAssignee).taskId;
+            const { taskId, userId } = input as InsertAssignee;
 
             // Get task with assignees and project for tier limit check
             const task = await db.query.tasks.findFirst({
@@ -57,6 +59,22 @@ const validateCreatePermissions = (): PlanWrapperFn =>
               authzCache,
             );
             if (!allowed) throw new Error("Unauthorized");
+
+            // The app names an assignee by identity provider id (resolved to a
+            // local user afterwards); a local user id is accepted too
+            const localUser = await db.query.users.findFirst({
+              where: (table, { eq }) => eq(table.id, userId),
+              columns: { identityProviderId: true },
+            });
+            const isMember = await checkPermission(
+              localUser?.identityProviderId ?? userId,
+              "organization",
+              task.project.organizationId,
+              "member",
+              accessToken,
+              authzCache,
+            );
+            if (!isMember) throw new Error("User not found");
 
             const withinLimit = await isWithinLimit(
               { organizationId: task.project.organizationId },

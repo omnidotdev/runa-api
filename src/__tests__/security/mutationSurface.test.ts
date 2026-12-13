@@ -90,6 +90,40 @@ describe("tenant and parent keys are not patchable", () => {
     });
   }
 
+  test("no patch rewrites a row's primary key", () => {
+    const patchTypes = Object.keys(schema.getTypeMap()).filter((name) =>
+      name.endsWith("Patch"),
+    );
+    // sanity check so a naming change cannot pass vacuously
+    expect(patchTypes.length).toBeGreaterThan(10);
+    expect(
+      patchTypes.filter((name) => patchFields(name).includes("rowId")),
+    ).toEqual([]);
+  });
+
+  const owners: [patchType: string, keys: string[]][] = [
+    ["TaskPatch", ["authorId"]],
+    ["PostPatch", ["authorId"]],
+    ["EmojiPatch", ["userId"]],
+    ["UserPreferencePatch", ["userId", "projectId"]],
+    ["NotificationPreferencePatch", ["userId"]],
+    ["UserPatch", ["identityProviderId"]],
+  ];
+
+  for (const [patchType, keys] of owners) {
+    test(`${patchType} omits the owner fields ${keys.join(", ")}`, () => {
+      const fields = patchFields(patchType);
+      for (const key of keys) expect(fields).not.toContain(key);
+    });
+  }
+
+  test("the references the app edits stay patchable", () => {
+    // each is checked by its plugin to stay inside the row's own tenant
+    expect(patchFields("TaskPatch")).toContain("columnId");
+    expect(patchFields("TaskPatch")).toContain("projectId");
+    expect(patchFields("ProjectPatch")).toContain("projectColumnId");
+  });
+
   test("a settings patch only changes the view mode", () => {
     const fields = patchFields("SettingPatch");
     for (const key of [

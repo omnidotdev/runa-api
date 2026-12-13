@@ -2234,7 +2234,9 @@ const spec_user = {
       codec: TYPES.uuid,
       notNull: true,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -5675,9 +5677,6 @@ function TaskInput_dueHasTimeApply(obj, val, info) {
 }
 const CreateTaskLabelPayload_taskLabelEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_task_labelPgResource, task_labelUniques[0].attributes, $mutation, fieldArgs);
 const CreateUserPayload_userEdgePlan = ($mutation, fieldArgs) => pgMutationPayloadEdge(spec_resource_userPgResource, userUniques[0].attributes, $mutation, fieldArgs);
-function UserInput_identityProviderIdApply(obj, val, info) {
-  obj.set("identity_provider_id", bakedInputRuntime(info.schema, info.field.type, val));
-}
 function UserInput_avatarUrlApply(obj, val, info) {
   obj.set("avatar_url", bakedInputRuntime(info.schema, info.field.type, val));
 }
@@ -5897,7 +5896,10 @@ const planWrapper3 = (plan, _, fieldArgs) => {
   sideEffect([$input, $observer, $db, $authzCache, $accessToken], async ([input, observer, db, authzCache, accessToken]) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
-    const taskId = input.taskId,
+    const {
+        taskId,
+        userId
+      } = input,
       task = await db.query.tasks.findFirst({
         where(table, {
           eq
@@ -5911,6 +5913,17 @@ const planWrapper3 = (plan, _, fieldArgs) => {
       });
     if (!task) throw Error("Task not found");
     if (!(await checkPermission(observer.identityProviderId, "project", task.project.id, "member", accessToken, authzCache))) throw Error("Unauthorized");
+    const localUser = await db.query.users.findFirst({
+      where(table, {
+        eq
+      }) {
+        return eq(table.id, userId);
+      },
+      columns: {
+        identityProviderId: !0
+      }
+    });
+    if (!(await checkPermission(localUser?.identityProviderId ?? userId, "organization", task.project.organizationId, "member", accessToken, authzCache))) throw Error("User not found");
     if (!(await isWithinLimit({
       organizationId: task.project.organizationId
     }, FEATURE_KEYS.MAX_ASSIGNEES, task.assignees.length, billingBypassOrgIds))) throw Error("Maximum number of assignees reached");
@@ -6321,21 +6334,25 @@ const planWrapper9 = (plan, _, fieldArgs) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
-      const postId = input.postId,
-        post = await db.query.posts.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, postId);
-          },
-          with: {
-            task: {
-              columns: {
-                projectId: !0
-              }
+      const {
+        postId,
+        userId
+      } = input;
+      if (userId !== observer.id) throw Error("Unauthorized");
+      const post = await db.query.posts.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.id, postId);
+        },
+        with: {
+          task: {
+            columns: {
+              projectId: !0
             }
           }
-        });
+        }
+      });
       if (!post) throw Error("Post not found");
       if (!(await checkPermission(observer.identityProviderId, "project", post.task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
     }
@@ -6497,22 +6514,29 @@ const planWrapper13 = (plan, _, fieldArgs) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
-      const taskId = input.taskId,
-        task = await db.query.tasks.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, taskId);
-          },
-          columns: {
-            projectId: !0
-          }
-        });
+      const {
+        taskId,
+        authorId
+      } = input;
+      if (authorId !== void 0 && authorId !== observer.id) throw Error("Unauthorized");
+      const task = await db.query.tasks.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.id, taskId);
+        },
+        columns: {
+          projectId: !0
+        }
+      });
       if (!task) throw Error("Task not found");
       if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
     }
   });
-  return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan16(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -6722,8 +6746,21 @@ const planWrapper18 = (plan, _, fieldArgs) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
-      const organizationId = input.organizationId;
+      const {
+        organizationId,
+        projectColumnId
+      } = input;
       if (!(await checkPermission(observer.identityProviderId, "organization", organizationId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+      if ((await db.query.projectColumns.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.id, projectColumnId);
+        },
+        columns: {
+          organizationId: !0
+        }
+      }))?.organizationId !== organizationId) throw Error("Project column not found");
       const settings = await db.query.settings.findFirst({
           where(table, {
             eq
@@ -7074,7 +7111,12 @@ const planWrapper27 = (plan, _, fieldArgs) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
     {
-      const projectId = input.projectId;
+      const {
+        projectId,
+        columnId,
+        authorId
+      } = input;
+      if (authorId !== void 0 && authorId !== observer.id) throw Error("Unauthorized");
       if (!(await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
       const project = await db.query.projects.findFirst({
         where(table, {
@@ -7084,6 +7126,16 @@ const planWrapper27 = (plan, _, fieldArgs) => {
         }
       });
       if (!project) throw Error("Project not found");
+      if ((await db.query.columns.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.id, columnId);
+        },
+        columns: {
+          projectId: !0
+        }
+      }))?.projectId !== projectId) throw Error("Column not found");
       const totalTasks = await withPgClient(null, async client => {
         return (await client.query({
           text: `SELECT count(*)::int as total FROM task
@@ -7097,7 +7149,10 @@ const planWrapper27 = (plan, _, fieldArgs) => {
       }, FEATURE_KEYS.MAX_TASKS, totalTasks, billingBypassOrgIds))) throw Error("Maximum number of tasks reached");
     }
   });
-  return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan30(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -7300,7 +7355,10 @@ const planWrapper32 = (plan, _, fieldArgs) => {
   sideEffect([$input, $observer, $db, $authzCache, $accessToken], async ([input, observer, db, authzCache, accessToken]) => {
     if (!observer) throw Error("Unauthorized");
     if (!accessToken) throw Error("Unauthorized");
-    const taskId = input.taskId,
+    const {
+        taskId,
+        labelId
+      } = input,
       task = await db.query.tasks.findFirst({
         where(table, {
           eq
@@ -7309,10 +7367,30 @@ const planWrapper32 = (plan, _, fieldArgs) => {
         },
         columns: {
           projectId: !0
+        },
+        with: {
+          project: {
+            columns: {
+              organizationId: !0
+            }
+          }
         }
       });
     if (!task) throw Error("Task not found");
     if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+    const label = await db.query.labels.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.id, labelId);
+        },
+        columns: {
+          projectId: !0,
+          organizationId: !0
+        }
+      }),
+      inScope = label?.projectId ? label.projectId === task.projectId : label?.organizationId === task.project.organizationId;
+    if (!label || !inScope) throw Error("Label not found");
   });
   return plan();
 };
@@ -7408,10 +7486,31 @@ function oldPlan35(_, args) {
 const planWrapper35 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "userPreference"]),
     $observer = context().get("observer"),
-    $db = context().get("db");
-  sideEffect([$input, $observer, $db], async ([input, observer, db]) => {
+    $db = context().get("db"),
+    $organizations = context().get("organizations"),
+    $apiTokenPrincipal = context().get("apiTokenPrincipal");
+  sideEffect([$input, $observer, $db, $organizations, $apiTokenPrincipal], async ([input, observer, db, organizations, apiTokenPrincipal]) => {
     if (!observer) throw Error("Unauthorized");
-    if (input.userId !== observer.id) throw Error("Unauthorized");
+    {
+      const {
+        userId,
+        projectId
+      } = input;
+      if (userId !== observer.id) throw Error("Unauthorized");
+      const project = await db.query.projects.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, projectId);
+          },
+          columns: {
+            organizationId: !0,
+            isPublic: !0
+          }
+        }),
+        readerOrgIds = apiTokenPrincipal ? [apiTokenPrincipal.organizationId] : (organizations ?? []).map(org => org.id);
+      if (!project || !(project.isPublic || readerOrgIds.includes(project.organizationId))) throw Error("Project not found");
+    }
   });
   return plan();
 };
@@ -7768,6 +7867,10 @@ const planWrapper43 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan46(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -8349,6 +8452,10 @@ const planWrapper56 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan59(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -8680,8 +8787,10 @@ const oldPlan62 = (_$root, args) => {
 const planWrapper62 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
-    $db = context().get("db");
-  sideEffect([$input, $observer, $db], async ([input, observer, db]) => {
+    $db = context().get("db"),
+    $organizations = context().get("organizations"),
+    $apiTokenPrincipal = context().get("apiTokenPrincipal");
+  sideEffect([$input, $observer, $db, $organizations, $apiTokenPrincipal], async ([input, observer, db, organizations, apiTokenPrincipal]) => {
     if (!observer) throw Error("Unauthorized");
     {
       const preference = await db.query.userPreferences.findFirst({
@@ -9185,6 +9294,10 @@ const planWrapper72 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan73(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -9661,6 +9774,10 @@ const planWrapper82 = (plan, _, fieldArgs) => {
     }
   });
   return plan();
+  const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
+    $result = plan();
+  $result.getStepForKey("result").set("author_id", $author);
+  return $result;
 };
 function oldPlan83(...planParams) {
   const smartPlan = (...overrideParams) => {
@@ -9871,8 +9988,10 @@ const oldPlan88 = (_$root, args) => {
 const planWrapper88 = (plan, _, fieldArgs) => {
   const $input = fieldArgs.getRaw(["input", "rowId"]),
     $observer = context().get("observer"),
-    $db = context().get("db");
-  sideEffect([$input, $observer, $db], async ([input, observer, db]) => {
+    $db = context().get("db"),
+    $organizations = context().get("organizations"),
+    $apiTokenPrincipal = context().get("apiTokenPrincipal");
+  sideEffect([$input, $observer, $db, $organizations, $apiTokenPrincipal], async ([input, observer, db, organizations, apiTokenPrincipal]) => {
     if (!observer) throw Error("Unauthorized");
     {
       const preference = await db.query.userPreferences.findFirst({
@@ -18919,7 +19038,6 @@ input UpdateColumnInput {
 Represents an update to a \`Column\`. Fields that are set will be updated.
 """
 input ColumnPatch {
-  rowId: UUID
   title: String
   createdAt: Datetime
   updatedAt: Datetime
@@ -18970,9 +19088,7 @@ input UpdateEmojiInput {
 Represents an update to a \`Emoji\`. Fields that are set will be updated.
 """
 input EmojiPatch {
-  rowId: UUID
   emoji: String
-  userId: UUID
   createdAt: Datetime
   updatedAt: Datetime
 }
@@ -19019,7 +19135,6 @@ input UpdateLabelInput {
 Represents an update to a \`Label\`. Fields that are set will be updated.
 """
 input LabelPatch {
-  rowId: UUID
   name: String
   color: String
   createdAt: Datetime
@@ -19069,8 +19184,6 @@ input UpdateNotificationPreferenceInput {
 Represents an update to a \`NotificationPreference\`. Fields that are set will be updated.
 """
 input NotificationPreferencePatch {
-  rowId: UUID
-  userId: UUID
   emailTaskAssigned: Boolean
   createdAt: Datetime
   updatedAt: Datetime
@@ -19120,10 +19233,8 @@ input UpdatePostInput {
 
 """Represents an update to a \`Post\`. Fields that are set will be updated."""
 input PostPatch {
-  rowId: UUID
   title: String
   description: String
-  authorId: UUID
   createdAt: Datetime
   updatedAt: Datetime
 }
@@ -19170,7 +19281,6 @@ input UpdateProjectInput {
 Represents an update to a \`Project\`. Fields that are set will be updated.
 """
 input ProjectPatch {
-  rowId: UUID
   name: String
   description: String
   prefix: String
@@ -19229,7 +19339,6 @@ input UpdateProjectColumnInput {
 Represents an update to a \`ProjectColumn\`. Fields that are set will be updated.
 """
 input ProjectColumnPatch {
-  rowId: UUID
   icon: String
   title: String
   index: String
@@ -19279,7 +19388,6 @@ input UpdateProjectLinkInput {
 Represents an update to a \`ProjectLink\`. Fields that are set will be updated.
 """
 input ProjectLinkPatch {
-  rowId: UUID
   url: String
   title: String
   order: Int
@@ -19329,7 +19437,6 @@ input UpdateSettingInput {
 Represents an update to a \`Setting\`. Fields that are set will be updated.
 """
 input SettingPatch {
-  rowId: UUID
   createdAt: Datetime
   updatedAt: Datetime
   viewMode: String
@@ -19375,11 +19482,9 @@ input UpdateTaskInput {
 
 """Represents an update to a \`Task\`. Fields that are set will be updated."""
 input TaskPatch {
-  rowId: UUID
   content: String
   description: String
   priority: String
-  authorId: UUID
   columnId: UUID
   dueDate: Datetime
   createdAt: Datetime
@@ -19430,8 +19535,6 @@ input UpdateUserInput {
 
 """Represents an update to a \`User\`. Fields that are set will be updated."""
 input UserPatch {
-  rowId: UUID
-  identityProviderId: UUID
   name: String
   avatarUrl: String
   createdAt: Datetime
@@ -19480,9 +19583,6 @@ input UpdateUserPreferenceInput {
 Represents an update to a \`UserPreference\`. Fields that are set will be updated.
 """
 input UserPreferencePatch {
-  rowId: UUID
-  userId: UUID
-  projectId: UUID
   hiddenColumnIds: [String]
   createdAt: Datetime
   updatedAt: Datetime
@@ -26547,7 +26647,6 @@ export const inputObjects = {
       icon: ColumnInput_iconApply,
       index: ColumnInput_indexApply,
       isDone: ColumnInput_isDoneApply,
-      rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -26902,9 +27001,7 @@ export const inputObjects = {
     plans: {
       createdAt: AssigneeInput_createdAtApply,
       emoji: EmojiInput_emojiApply,
-      rowId: ColumnInput_rowIdApply,
-      updatedAt: AssigneeInput_updatedAtApply,
-      userId: AssigneeInput_userIdApply
+      updatedAt: AssigneeInput_updatedAtApply
     }
   },
   HavingDatetimeFilter: {
@@ -27184,7 +27281,6 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       icon: ColumnInput_iconApply,
       name: LabelInput_nameApply,
-      rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
   },
@@ -27383,10 +27479,8 @@ export const inputObjects = {
       emailTaskComment: NotificationPreferenceInput_emailTaskCommentApply,
       emailTaskMention: NotificationPreferenceInput_emailTaskMentionApply,
       emailTaskMoved: NotificationPreferenceInput_emailTaskMovedApply,
-      rowId: ColumnInput_rowIdApply,
       taskAssignedCadence: NotificationPreferenceInput_taskAssignedCadenceApply,
-      updatedAt: AssigneeInput_updatedAtApply,
-      userId: AssigneeInput_userIdApply
+      updatedAt: AssigneeInput_updatedAtApply
     }
   },
   PostAggregatesFilter: {
@@ -27622,10 +27716,8 @@ export const inputObjects = {
   PostPatch: {
     baked: createObjectAndApplyChildren,
     plans: {
-      authorId: PostInput_authorIdApply,
       createdAt: AssigneeInput_createdAtApply,
       description: PostInput_descriptionApply,
-      rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -27853,7 +27945,6 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       icon: ColumnInput_iconApply,
       index: ColumnInput_indexApply,
-      rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -28708,7 +28799,6 @@ export const inputObjects = {
     plans: {
       createdAt: AssigneeInput_createdAtApply,
       order: ProjectLinkInput_orderApply,
-      rowId: ColumnInput_rowIdApply,
       title: ColumnInput_titleApply,
       updatedAt: AssigneeInput_updatedAtApply,
       url: ProjectLinkInput_urlApply
@@ -28778,7 +28868,6 @@ export const inputObjects = {
       nextTaskNumber: ProjectInput_nextTaskNumberApply,
       prefix: ProjectInput_prefixApply,
       projectColumnId: ProjectInput_projectColumnIdApply,
-      rowId: ColumnInput_rowIdApply,
       slug: ProjectInput_slugApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
@@ -29181,7 +29270,6 @@ export const inputObjects = {
     baked: createObjectAndApplyChildren,
     plans: {
       createdAt: AssigneeInput_createdAtApply,
-      rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
       viewMode: UserPreferenceInput_viewModeApply
     }
@@ -29913,7 +30001,6 @@ export const inputObjects = {
   TaskPatch: {
     baked: createObjectAndApplyChildren,
     plans: {
-      authorId: PostInput_authorIdApply,
       columnId: TaskInput_columnIdApply,
       columnIndex: ProjectInput_columnIndexApply,
       content: TaskInput_contentApply,
@@ -29924,7 +30011,6 @@ export const inputObjects = {
       number: TaskInput_numberApply,
       priority: TaskInput_priorityApply,
       projectId: ColumnInput_projectIdApply,
-      rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
   },
@@ -30386,7 +30472,9 @@ export const inputObjects = {
     plans: {
       avatarUrl: UserInput_avatarUrlApply,
       createdAt: AssigneeInput_createdAtApply,
-      identityProviderId: UserInput_identityProviderIdApply,
+      identityProviderId(obj, val, info) {
+        obj.set("identity_provider_id", bakedInputRuntime(info.schema, info.field.type, val));
+      },
       name: LabelInput_nameApply,
       rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply
@@ -30397,9 +30485,7 @@ export const inputObjects = {
     plans: {
       avatarUrl: UserInput_avatarUrlApply,
       createdAt: AssigneeInput_createdAtApply,
-      identityProviderId: UserInput_identityProviderIdApply,
       name: LabelInput_nameApply,
-      rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
   },
@@ -30657,10 +30743,7 @@ export const inputObjects = {
       createdAt: AssigneeInput_createdAtApply,
       hiddenColumnIds: UserPreferenceInput_hiddenColumnIdsApply,
       pinOrder: UserPreferenceInput_pinOrderApply,
-      projectId: ColumnInput_projectIdApply,
-      rowId: ColumnInput_rowIdApply,
       updatedAt: AssigneeInput_updatedAtApply,
-      userId: AssigneeInput_userIdApply,
       viewMode: UserPreferenceInput_viewModeApply
     }
   },

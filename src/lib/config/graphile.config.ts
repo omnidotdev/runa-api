@@ -8,6 +8,7 @@ import {
   AssigneePlugin,
   ColumnPlugin,
   EmojiPlugin,
+  ImmutableKeysPlugin,
   LabelPlugin,
   NotificationPreferencePlugin,
   PostPlugin,
@@ -79,6 +80,9 @@ const graphilePreset: GraphileConfig.Preset = {
     ProjectLinkPlugin,
     SettingsPlugin,
     SmartTagPlugin,
+    // No update may rewrite a row's primary key, parent, or owner, so a row
+    // keeps the author and tenant its create was checked against
+    ImmutableKeysPlugin,
     // Read-side row scoping for every select of workspace data
     ReadScopePlugin,
     UserByEmailLookupPlugin,

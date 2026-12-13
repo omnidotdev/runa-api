@@ -13,7 +13,8 @@ import type { MutationScope } from "./types";
 /**
  * Validate project permissions via PDP.
  *
- * - Create: Admin permission on organization required (with tier limits)
+ * - Create: Admin permission on organization required (with tier limits);
+ *   the status column must belong to the same workspace
  * - Update: Admin permission on project required; a new status column must
  *   belong to the project's own workspace. The workspace itself is not
  *   patchable (see SmartTag.plugin.ts), so a project never changes workspace
@@ -72,7 +73,8 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
             if (!accessToken) throw new Error("Unauthorized");
 
             if (scope === "create") {
-              const organizationId = (input as InsertProject).organizationId;
+              const { organizationId, projectColumnId } =
+                input as InsertProject;
 
               // Check admin permission on organization
               const allowed = await checkPermission(
@@ -84,6 +86,16 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 authzCache,
               );
               if (!allowed) throw new Error("Unauthorized");
+
+              // A project's status column is a workspace-level row; a new
+              // project must start in one of its own workspace's columns
+              const projectColumn = await db.query.projectColumns.findFirst({
+                where: (table, { eq }) => eq(table.id, projectColumnId),
+                columns: { organizationId: true },
+              });
+              if (projectColumn?.organizationId !== organizationId) {
+                throw new Error("Project column not found");
+              }
 
               // Get settings for tier limit check (may not exist yet)
               const settings = await db.query.settings.findFirst({
