@@ -7,7 +7,11 @@
 
 import { eq } from "drizzle-orm";
 
-import { AUTHZ_API_URL, AUTHZ_SYNC_MODE } from "lib/config/env.config";
+import {
+  AUTHZ_API_URL,
+  AUTHZ_SYNC_MODE,
+  isProdEnv,
+} from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
 import { projects } from "lib/db/schema";
 import { authz } from "lib/providers";
@@ -36,6 +40,15 @@ export { enqueueWardenSync, startWardenSyncPoller, stopWardenSyncPoller };
  */
 export function isAuthzEnabled(): boolean {
   return !!AUTHZ_API_URL;
+}
+
+/**
+ * The answer for a permission check when no authorization service is
+ * configured: allowed in local development and tests, denied in production,
+ * so a missing AUTHZ_API_URL fails closed instead of opening every resource
+ */
+function unconfiguredAuthzAllows(): boolean {
+  return !isProdEnv;
 }
 
 /**
@@ -116,7 +129,7 @@ export async function checkPermission<T extends WardenResourceType>(
     return false;
   }
 
-  if (!isAuthzEnabled()) return true;
+  if (!isAuthzEnabled()) return unconfiguredAuthzAllows();
 
   // Safe: isAuthzEnabled() guarantees authz is defined (AUTHZ_API_URL is set)
   return authz!.checkPermission(
@@ -137,7 +150,8 @@ export async function checkPermissionsBatch(
   requestCache?: Map<string, boolean>,
 ): Promise<PermissionCheckResult[]> {
   if (!isAuthzEnabled()) {
-    return checks.map((check) => ({ ...check, allowed: true }));
+    const allowed = unconfiguredAuthzAllows();
+    return checks.map((check) => ({ ...check, allowed }));
   }
 
   // Safe: isAuthzEnabled() guarantees authz is defined (AUTHZ_API_URL is set)

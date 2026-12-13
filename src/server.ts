@@ -133,6 +133,13 @@ async function checkDatabaseHealth(): Promise<boolean> {
  */
 async function verifyPdpHealth(): Promise<void> {
   if (!AUTHZ_API_URL) {
+    if (isProdEnv) {
+      console.error(
+        "[AuthZ] AUTHZ_API_URL not set in production: failing closed, every permission check is denied",
+      );
+      return;
+    }
+
     // biome-ignore lint/suspicious/noConsole: startup logging
     console.log("[AuthZ] Disabled or not configured, skipping health check");
     return;
