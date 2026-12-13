@@ -71,6 +71,76 @@ const SmartTagPlugin = jsonPgSmartTags({
           email: { tags: { behavior: "-*" } },
         },
       },
+      // Tenant and parent keys are fixed once a row exists. The update checks
+      // authorize the row where it is now, so a patch that rewrote one of
+      // these would move the row (and, for a project, its authorization
+      // tuple) into a workspace or project the caller was never checked
+      // against. They stay settable on create, where the target is checked
+      project: {
+        attribute: {
+          organization_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      column: {
+        attribute: {
+          project_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      project_link: {
+        attribute: {
+          project_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      post: {
+        attribute: {
+          task_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      emoji: {
+        attribute: {
+          post_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      label: {
+        attribute: {
+          project_id: { tags: { behavior: "-attribute:update" } },
+          organization_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      project_column: {
+        attribute: {
+          organization_id: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      // Settings are provisioned by the backend and soft-deleted by the
+      // identity webhook, so only the view mode is the app's to change; the
+      // workspace, billing, and deletion fields are written server-side only
+      settings: {
+        tags: { behavior: "-insert -delete" },
+        attribute: {
+          organization_id: { tags: { behavior: "-attribute:update" } },
+          billing_account_id: { tags: { behavior: "-attribute:update" } },
+          subscription_id: { tags: { behavior: "-attribute:update" } },
+          deleted_at: { tags: { behavior: "-attribute:update" } },
+          deletion_reason: { tags: { behavior: "-attribute:update" } },
+        },
+      },
+      // Join rows are only ever created or deleted; their authorization
+      // plugins check exactly those two operations
+      assignee: {
+        tags: { behavior: "-update" },
+      },
+      task_label: {
+        tags: { behavior: "-update" },
+      },
+      // Workspace project labels have no authorization plugin and no client
+      // writes them, so they stay read-only until authorized mutations exist
+      project_label: {
+        tags: { behavior: "-insert -update -delete" },
+      },
+      project_project_label: {
+        tags: { behavior: "-insert -update -delete" },
+      },
     },
   },
 });

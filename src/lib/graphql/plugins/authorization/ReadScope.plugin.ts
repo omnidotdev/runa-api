@@ -36,9 +36,11 @@ const readerOrgIds = EXPORTABLE(
     lambda(context(), (ctx) => {
       // biome-ignore lint/suspicious/noExplicitAny: grafast context shape
       const c = ctx as any;
+      // no resolved user (anonymous, or a token whose creator is gone) reads
+      // only public projects
+      if (!c.observer) return [];
       // an API token reads only the workspace it was issued for
       if (c.apiTokenPrincipal) return [c.apiTokenPrincipal.organizationId];
-      if (!c.observer) return [];
       return ((c.organizations ?? []) as { id: string }[]).map((org) => org.id);
     }),
   [context, lambda],

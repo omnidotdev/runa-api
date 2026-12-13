@@ -123,6 +123,10 @@ const graphilePreset: GraphileConfig.Preset = {
   ],
   disablePlugins: ["PgIndexBehaviorsPlugin"],
   schema: {
+    // No mutation addresses a row by its global node id: those variants
+    // (`updateProjectById`, `deleteTaskById`, ...) are separate fields that the
+    // authorization wrappers, keyed by mutation name, never cover
+    defaultBehavior: "-nodeId:resource:update -nodeId:resource:delete",
     retryOnInitFail: isProdEnv,
     sortExport: true,
     pgForbidSetofFunctionsToReturnNull: true,

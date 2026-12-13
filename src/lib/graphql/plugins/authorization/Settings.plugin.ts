@@ -5,18 +5,17 @@ import { wrapPlans } from "postgraphile/utils";
 import { checkPermission } from "lib/authz";
 
 import type { PlanWrapperFn } from "postgraphile/utils";
-import type { MutationScope } from "./types";
 
 /**
  * Validate settings permissions via PDP.
  *
- * Settings are auto-provisioned on first access, so no create mutation.
+ * Settings are auto-provisioned on first access and soft-deleted by the
+ * identity webhook, so there is no create or delete mutation.
  * - Update: Admin+ permission on organization required
- * - Delete: Owner permission on organization required (soft delete only)
  */
-const validatePermissions = (propName: string, scope: MutationScope) =>
+const validatePermissions = (propName: string) =>
   EXPORTABLE(
-    (context, sideEffect, checkPermission, propName, scope): PlanWrapperFn =>
+    (context, sideEffect, checkPermission, propName): PlanWrapperFn =>
       (plan, _, fieldArgs) => {
         const $input = fieldArgs.getRaw(["input", propName]);
         const $observer = context().get("observer");
@@ -38,12 +37,11 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
             if (!settings) throw new Error("Settings not found");
 
             // Check permission on the organization
-            const requiredPermission = scope === "delete" ? "owner" : "admin";
             const allowed = await checkPermission(
               observer.identityProviderId,
               "organization",
               settings.organizationId,
-              requiredPermission,
+              "admin",
               accessToken,
               authzCache,
             );
@@ -53,20 +51,19 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
 
         return plan();
       },
-    [context, sideEffect, checkPermission, propName, scope],
+    [context, sideEffect, checkPermission, propName],
   );
 
 /**
  * Authorization plugin for organization settings.
  *
- * Settings are auto-provisioned on first access (no create mutation).
+ * The `settings` table inflects to `Setting`, so the mutation is
+ * `updateSetting`; a wrapper keyed by any other name would wrap nothing.
  * - Update: Admin+ role required
- * - Delete: Owner only (soft delete)
  */
 const SettingsPlugin = wrapPlans({
   Mutation: {
-    updateSettings: validatePermissions("rowId", "update"),
-    deleteSettings: validatePermissions("rowId", "delete"),
+    updateSetting: validatePermissions("rowId"),
   },
 });
 

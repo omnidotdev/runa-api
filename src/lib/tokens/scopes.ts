@@ -74,31 +74,22 @@ const OPERATION_SCOPES: Record<string, ApiScope> = {
   // task writes
   createTask: "task:write",
   updateTask: "task:write",
-  updateTaskById: "task:write",
   deleteTask: "task:write",
-  deleteTaskById: "task:write",
   moveTask: "task:write",
   // project writes
   createProject: "project:write",
   updateProject: "project:write",
-  updateProjectById: "project:write",
   deleteProject: "project:write",
-  deleteProjectById: "project:write",
   // comment (post) writes
   createPost: "comment:write",
   updatePost: "comment:write",
-  updatePostById: "comment:write",
   deletePost: "comment:write",
-  deletePostById: "comment:write",
   // label writes
   createLabel: "label:write",
   updateLabel: "label:write",
-  updateLabelById: "label:write",
   deleteLabel: "label:write",
-  deleteLabelById: "label:write",
   createTaskLabel: "label:write",
   deleteTaskLabel: "label:write",
-  deleteTaskLabelById: "label:write",
   // webhook management
   webhookEndpoints: "webhook:manage",
   createWebhookEndpoint: "webhook:manage",
