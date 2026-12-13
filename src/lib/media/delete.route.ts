@@ -2,8 +2,9 @@
  * Task attachment delete route.
  *
  * Attachment writes go through REST (not GraphQL) so storage and database stay
- * in sync. This authorizes the caller against the attachment's project, removes
- * the object (and its thumbnail) from storage, and deletes the row.
+ * in sync. This authorizes the caller against the attachment's project (a
+ * member who uploaded the file or wrote the task, or an editor of the project),
+ * removes the object (and its thumbnail) from storage, and deletes the row.
  */
 
 import { eq } from "drizzle-orm";
@@ -38,7 +39,9 @@ const attachmentDeleteRoutes = new Elysia({
       taskId: attachments.taskId,
       postId: attachments.postId,
       filename: attachments.filename,
+      uploaderId: attachments.authorId,
       projectId: tasks.projectId,
+      taskAuthorId: tasks.authorId,
     })
     .from(attachments)
     .innerJoin(tasks, eq(attachments.taskId, tasks.id))
@@ -50,14 +53,35 @@ const attachmentDeleteRoutes = new Elysia({
     return { error: "Attachment not found" };
   }
 
+  const actor = sub
+    ? await dbPool.query.users.findFirst({
+        where: eq(users.identityProviderId, sub),
+      })
+    : undefined;
+
+  // A member removes a file they uploaded or one on a task they wrote; anyone
+  // else must be an editor of the project (a workspace admin or owner)
   if (sub) {
-    const allowed = await checkPermission(
+    const isMember = await checkPermission(
       sub,
       "project",
       row.projectId,
-      "editor",
+      "member",
       token ?? "",
     );
+    const ownsTarget =
+      actor != null &&
+      (row.uploaderId === actor.id || row.taskAuthorId === actor.id);
+    const allowed =
+      isMember &&
+      (ownsTarget ||
+        (await checkPermission(
+          sub,
+          "project",
+          row.projectId,
+          "editor",
+          token ?? "",
+        )));
     if (!allowed) {
       set.status = 403;
       return { error: "Forbidden" };
@@ -81,12 +105,6 @@ const attachmentDeleteRoutes = new Elysia({
   // comment-inline drops (postId set), matching the upload route, so the timeline
   // does not double up on comment attachments.
   if (row.postId == null) {
-    const actor = sub
-      ? await dbPool.query.users.findFirst({
-          where: eq(users.identityProviderId, sub),
-        })
-      : undefined;
-
     void events
       .emit(
         buildResourceEvent(

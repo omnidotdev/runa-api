@@ -9,8 +9,10 @@ import type { PlanWrapperFn } from "postgraphile/utils";
 
 /**
  * Validate create task label permissions via PDP.
- * Member permission on project required, and the label must be one of the
- * task's project or a shared label of the project's workspace.
+ * Member permission on project required, and the caller is the task's author
+ * or an editor of the project (a workspace admin or owner), the same rule as
+ * editing the task. The label must be one of the task's project or a shared
+ * label of the project's workspace.
  */
 const validateCreatePermissions = (): PlanWrapperFn =>
   EXPORTABLE(
@@ -33,7 +35,7 @@ const validateCreatePermissions = (): PlanWrapperFn =>
             // Get task to find project for AuthZ check
             const task = await db.query.tasks.findFirst({
               where: (table, { eq }) => eq(table.id, taskId),
-              columns: { projectId: true },
+              columns: { projectId: true, authorId: true },
               with: { project: { columns: { organizationId: true } } },
             });
             if (!task) throw new Error("Task not found");
@@ -47,6 +49,20 @@ const validateCreatePermissions = (): PlanWrapperFn =>
               authzCache,
             );
             if (!allowed) throw new Error("Unauthorized");
+
+            // Labeling a task edits it: only its author, or an editor of the
+            // project (a workspace admin or owner)
+            if (task.authorId !== observer.id) {
+              const isEditor = await checkPermission(
+                observer.identityProviderId,
+                "project",
+                task.projectId,
+                "editor",
+                accessToken,
+                authzCache,
+              );
+              if (!isEditor) throw new Error("Unauthorized");
+            }
 
             // A label is scoped to one project or one workspace; only the
             // task's own project and workspace labels may be attached
@@ -68,7 +84,8 @@ const validateCreatePermissions = (): PlanWrapperFn =>
 
 /**
  * Validate delete task label permissions via PDP.
- * Member permission on project required.
+ * Member permission on project required, and the caller is the task's author
+ * or an editor of the project (a workspace admin or owner).
  *
  * Note: TaskLabel uses composite key (taskId, labelId), so the input
  * has these fields at the root level, not nested under "rowId".
@@ -93,7 +110,7 @@ const validateDeletePermissions = (): PlanWrapperFn =>
             // Get task to find project for AuthZ check
             const task = await db.query.tasks.findFirst({
               where: (table, { eq }) => eq(table.id, taskId as string),
-              columns: { projectId: true },
+              columns: { projectId: true, authorId: true },
             });
             if (!task) throw new Error("Task not found");
 
@@ -106,6 +123,20 @@ const validateDeletePermissions = (): PlanWrapperFn =>
               authzCache,
             );
             if (!allowed) throw new Error("Unauthorized");
+
+            // Unlabeling a task edits it: only its author, or an editor of the
+            // project (a workspace admin or owner)
+            if (task.authorId !== observer.id) {
+              const isEditor = await checkPermission(
+                observer.identityProviderId,
+                "project",
+                task.projectId,
+                "editor",
+                accessToken,
+                authzCache,
+              );
+              if (!isEditor) throw new Error("Unauthorized");
+            }
           },
         );
 
@@ -116,7 +147,7 @@ const validateDeletePermissions = (): PlanWrapperFn =>
 
 /**
  * Authorization plugin for task labels.
- * Enforces project member permission for create/delete operations.
+ * Create/delete requires the task's author or admin+ role.
  */
 const TaskLabelPlugin = wrapPlans({
   Mutation: {

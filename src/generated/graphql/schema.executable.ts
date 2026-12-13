@@ -7117,7 +7117,7 @@ const planWrapper27 = (plan, _, fieldArgs) => {
         authorId
       } = input;
       if (authorId !== void 0 && authorId !== observer.id) throw Error("Unauthorized");
-      if (!(await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+      if (!(await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
       const project = await db.query.projects.findFirst({
         where(table, {
           eq
@@ -7366,7 +7366,8 @@ const planWrapper32 = (plan, _, fieldArgs) => {
           return eq(table.id, taskId);
         },
         columns: {
-          projectId: !0
+          projectId: !0,
+          authorId: !0
         },
         with: {
           project: {
@@ -7378,6 +7379,9 @@ const planWrapper32 = (plan, _, fieldArgs) => {
       });
     if (!task) throw Error("Task not found");
     if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+    if (task.authorId !== observer.id) {
+      if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+    }
     const label = await db.query.labels.findFirst({
         where(table, {
           eq
@@ -8416,17 +8420,20 @@ const planWrapper56 = (plan, _, fieldArgs) => {
           return eq(table.id, input);
         },
         columns: {
-          projectId: !0
+          projectId: !0,
+          authorId: !0
         }
       });
       if (!task) throw Error("Task not found");
-      if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+      const isAuthor = task.authorId === observer.id,
+        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
+      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
       const {
         projectId: targetProjectId,
         columnId: targetColumnId
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!(await checkPermission(observer.identityProviderId, "project", targetProjectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
             eq
@@ -9750,17 +9757,20 @@ const planWrapper82 = (plan, _, fieldArgs) => {
           return eq(table.id, input);
         },
         columns: {
-          projectId: !0
+          projectId: !0,
+          authorId: !0
         }
       });
       if (!task) throw Error("Task not found");
-      if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+      const isAuthor = task.authorId === observer.id,
+        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
+      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
       const {
         projectId: targetProjectId,
         columnId: targetColumnId
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!(await checkPermission(observer.identityProviderId, "project", targetProjectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
             eq
@@ -9916,6 +9926,34 @@ const oldPlan86 = (_$root, args) => {
     result: $delete
   });
 };
+const planWrapper85 = (plan, _, fieldArgs) => {
+  const $taskId = fieldArgs.getRaw(["input", "taskId"]),
+    $observer = context().get("observer"),
+    $db = context().get("db"),
+    $authzCache = context().get("authzCache"),
+    $accessToken = context().get("accessToken");
+  sideEffect([$taskId, $observer, $db, $authzCache, $accessToken], async ([taskId, observer, db, authzCache, accessToken]) => {
+    if (!observer) throw Error("Unauthorized");
+    if (!accessToken) throw Error("Unauthorized");
+    const task = await db.query.tasks.findFirst({
+      where(table, {
+        eq
+      }) {
+        return eq(table.id, taskId);
+      },
+      columns: {
+        projectId: !0,
+        authorId: !0
+      }
+    });
+    if (!task) throw Error("Task not found");
+    if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+    if (task.authorId !== observer.id) {
+      if (!(await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache))) throw Error("Unauthorized");
+    }
+  });
+  return plan();
+};
 function oldPlan85(...planParams) {
   const smartPlan = (...overrideParams) => {
       const args = [...overrideParams.concat(planParams.slice(overrideParams.length))],
@@ -9929,7 +9967,7 @@ ${String(oldPlan86)}`);
       return $prev;
     },
     [$source, fieldArgs, info] = planParams,
-    $newPlan = planWrapper64(smartPlan, $source, fieldArgs, info);
+    $newPlan = planWrapper85(smartPlan, $source, fieldArgs, info);
   if ($newPlan === void 0) throw Error("Your plan wrapper didn't return anything; it must return a step or null!");
   if ($newPlan !== null && !isStep($newPlan)) throw Error(`Your plan wrapper returned something other than a step... It must return a step (or null). (Returned: ${inspect($newPlan)})`);
   return $newPlan;
@@ -10038,9 +10076,12 @@ const Mutation_moveTask_plan = (_$root, fieldArgs) => {
     $authzCache = context().get("authzCache");
   return lambda([$observer, $accessToken, $authzCache, $input], async ([observer, accessToken, authzCache, input]) => {
     if (!observer || !accessToken) throw Error("Unauthorized");
-    const sourceProjectId = (await pgPool.query("SELECT project_id FROM task WHERE id = $1", [input.taskId])).rows[0]?.project_id;
+    const taskRes = await pgPool.query("SELECT project_id, author_id FROM task WHERE id = $1", [input.taskId]),
+      sourceProjectId = taskRes.rows[0]?.project_id;
     if (!sourceProjectId) throw Error("Task not found");
-    const [okSource, okTarget] = await Promise.all([checkPermission(observer.identityProviderId, "project", sourceProjectId, "editor", accessToken, authzCache), checkPermission(observer.identityProviderId, "project", input.projectId, "editor", accessToken, authzCache)]);
+    const isAuthor = taskRes.rows[0]?.author_id === observer.id,
+      canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache))),
+      [okSource, okTarget] = await Promise.all([canWriteTaskIn(sourceProjectId), canWriteTaskIn(input.projectId)]);
     if (!okSource || !okTarget) throw Error("Unauthorized");
     return moveTask(pgPool, {
       taskId: input.taskId,
@@ -21445,7 +21486,8 @@ type Mutation {
 
   """
   Move a task to a column in another project within the same workspace.
-  Requires editor permission on both the source and destination project.
+  Requires member permission on both the source and destination project,
+  plus authorship of the task or editor permission on both.
   """
   moveTask(
     """

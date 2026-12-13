@@ -13,9 +13,10 @@ import { moveTask } from "lib/tasks/moveTask";
  * fires on INSERT, so a moved task would collide on the (project_id, number) unique
  * constraint. moveTask (lib/tasks/moveTask) reassigns the number from the target
  * project, appends to the target column, and drops label links scoped to the old
- * project, all in one transaction. Here we enforce editor permission on BOTH the
- * source and target project before running it; the helper additionally rejects
- * cross-workspace moves.
+ * project, all in one transaction. Here we require, on BOTH the source and the
+ * target project, member permission plus either authorship of the task or editor
+ * permission (the same rule as updateTask) before running it; the helper
+ * additionally rejects cross-workspace moves.
  */
 
 /** Reads one property off the returned result row (or null). */
@@ -64,7 +65,8 @@ const MoveTaskPlugin = makeExtendSchemaPlugin(() => ({
     extend type Mutation {
       """
       Move a task to a column in another project within the same workspace.
-      Requires editor permission on both the source and destination project.
+      Requires member permission on both the source and destination project,
+      plus authorship of the task or editor permission on both.
       """
       moveTask(input: MoveTaskInput!): MoveTaskPayload
     }
@@ -95,7 +97,7 @@ const MoveTaskPlugin = makeExtendSchemaPlugin(() => ({
                 }
 
                 const taskRes = await pgPool.query(
-                  "SELECT project_id FROM task WHERE id = $1",
+                  "SELECT project_id, author_id FROM task WHERE id = $1",
                   [input.taskId],
                 );
                 const sourceProjectId = taskRes.rows[0]?.project_id as
@@ -103,23 +105,32 @@ const MoveTaskPlugin = makeExtendSchemaPlugin(() => ({
                   | undefined;
                 if (!sourceProjectId) throw new Error("Task not found");
 
+                // The author moves their own task; anyone else must be an
+                // editor (a workspace admin or owner), on both projects
+                const isAuthor = taskRes.rows[0]?.author_id === observer.id;
+
+                const canWriteTaskIn = async (projectId: string) =>
+                  (await checkPermission(
+                    observer.identityProviderId,
+                    "project",
+                    projectId,
+                    "member",
+                    accessToken,
+                    authzCache,
+                  )) &&
+                  (isAuthor ||
+                    (await checkPermission(
+                      observer.identityProviderId,
+                      "project",
+                      projectId,
+                      "editor",
+                      accessToken,
+                      authzCache,
+                    )));
+
                 const [okSource, okTarget] = await Promise.all([
-                  checkPermission(
-                    observer.identityProviderId,
-                    "project",
-                    sourceProjectId,
-                    "editor",
-                    accessToken,
-                    authzCache,
-                  ),
-                  checkPermission(
-                    observer.identityProviderId,
-                    "project",
-                    input.projectId,
-                    "editor",
-                    accessToken,
-                    authzCache,
-                  ),
+                  canWriteTaskIn(sourceProjectId),
+                  canWriteTaskIn(input.projectId),
                 ]);
                 if (!okSource || !okTarget) throw new Error("Unauthorized");
 

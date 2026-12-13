@@ -11350,7 +11350,8 @@ type Mutation {
 
   """
   Move a task to a column in another project within the same workspace.
-  Requires editor permission on both the source and destination project.
+  Requires member permission on both the source and destination project,
+  plus authorship of the task or editor permission on both.
   """
   moveTask(
     """
