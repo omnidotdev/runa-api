@@ -1,8 +1,9 @@
 import { createWithPgClient } from "postgraphile/adaptors/pg";
 
+import { RequestAuthzCache } from "lib/authz";
 import { acceptApiTokens } from "lib/config/env.config";
 import { dbPool, pgPool } from "lib/db/db";
-import { resolveApiToken } from "lib/tokens/apiTokens";
+import { resolveActiveApiToken } from "lib/tokens/apiTokens";
 
 import type { YogaInitialContext } from "graphql-yoga";
 import type { OrganizationClaim } from "lib/auth/organizations";
@@ -23,8 +24,8 @@ declare global {
       observer: SelectUser | null;
       organizations: OrganizationClaim[];
       db: typeof dbPool;
-      /** Request-scoped permission cache to avoid duplicate PDP calls within a single GraphQL request. */
-      authzCache: Map<string, boolean>;
+      /** Request-scoped permission cache to avoid duplicate PDP calls within a single GraphQL request. Bound to the token's workspace on an API-token request. */
+      authzCache: RequestAuthzCache;
       /** JWT access token for authenticating with downstream services (e.g., Warden AuthZ). */
       accessToken: string | null;
       /** Resolved API-token principal when the request bears a valid `runa_` token (and ACCEPT_API_TOKENS is on); null for a session or anonymous request. Drives per-operation scope enforcement. */
@@ -47,8 +48,8 @@ export interface GraphQLContext {
   pgSettings: Record<string, string | undefined> | null;
   /** Postgres subscription client for the current request, injected by Postgraphile. */
   pgSubscriber: PgSubscriber | null;
-  /** Request-scoped permission cache to avoid duplicate PDP calls within a single GraphQL request. */
-  authzCache: Map<string, boolean>;
+  /** Request-scoped permission cache to avoid duplicate PDP calls within a single GraphQL request. Bound to the token's workspace on an API-token request. */
+  authzCache: RequestAuthzCache;
   /** JWT access token for authenticating with downstream services (e.g., Warden AuthZ). */
   accessToken: string | null;
   /** Resolved API-token principal when the request bears a valid `runa_` token (and ACCEPT_API_TOKENS is on); null otherwise. */
@@ -73,21 +74,25 @@ const createGraphqlContext = async ({
   // When API-token acceptance is enabled, resolve a `runa_` bearer to its
   // principal here (a calendar-feed `runa_cal_` token is NOT an API token and
   // is excluded). The principal drives observer resolution + scope enforcement;
-  // an invalid/revoked token resolves to null and the request stays anonymous.
+  // an invalid or revoked token, or one whose creator has left its workspace,
+  // resolves to null and the request stays anonymous
   let apiTokenPrincipal: ResolvedApiToken | null = null;
   if (
     acceptApiTokens &&
     accessToken?.startsWith("runa_") &&
     !accessToken.startsWith("runa_cal_")
   ) {
-    apiTokenPrincipal = await resolveApiToken(accessToken);
+    apiTokenPrincipal = await resolveActiveApiToken(accessToken);
   }
 
   return {
     request,
     db: dbPool,
     withPgClient,
-    authzCache: new Map<string, boolean>(),
+    // a token request's permission checks are confined to the token's workspace
+    authzCache: new RequestAuthzCache(
+      apiTokenPrincipal?.organizationId ?? null,
+    ),
     accessToken,
     apiTokenPrincipal,
   };

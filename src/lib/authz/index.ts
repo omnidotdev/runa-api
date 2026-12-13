@@ -5,7 +5,11 @@
  * Maintains the same API surface for PostGraphile EXPORTABLE compatibility.
  */
 
+import { eq } from "drizzle-orm";
+
 import { AUTHZ_API_URL, AUTHZ_SYNC_MODE } from "lib/config/env.config";
+import { dbPool } from "lib/db/db";
+import { projects } from "lib/db/schema";
 import { authz } from "lib/providers";
 import {
   enqueueWardenSync,
@@ -35,6 +39,48 @@ export function isAuthzEnabled(): boolean {
 }
 
 /**
+ * Request-scoped permission cache. For an API-token request it also carries
+ * the workspace the token was issued for, and every check made with it is
+ * confined to that workspace: the token acts as its creator, but never in the
+ * creator's other workspaces
+ */
+export class RequestAuthzCache extends Map<string, boolean> {
+  readonly tokenOrganizationId: string | null;
+
+  constructor(tokenOrganizationId: string | null = null) {
+    super();
+    this.tokenOrganizationId = tokenOrganizationId;
+  }
+}
+
+/** Whether a resource belongs to a workspace (Runa uses the org id as the workspace id) */
+async function isInWorkspace(
+  resourceType: WardenResourceType,
+  resourceId: string,
+  organizationId: string,
+): Promise<boolean> {
+  if (resourceType === "organization" || resourceType === "workspace") {
+    return resourceId === organizationId;
+  }
+
+  if (resourceType === "project") {
+    try {
+      const [project] = await dbPool
+        .select({ organizationId: projects.organizationId })
+        .from(projects)
+        .where(eq(projects.id, resourceId));
+      return project?.organizationId === organizationId;
+    } catch {
+      // a malformed id cannot name a project in the workspace
+      return false;
+    }
+  }
+
+  // Runa checks no other resource types, so none can be in a token's workspace
+  return false;
+}
+
+/**
  * Check if transactional sync mode is enabled.
  * When true, mutations should fail if AuthZ tuple sync fails.
  * Defaults to transactional to prevent silent tuple loss
@@ -48,6 +94,7 @@ export function isTransactionalSyncMode(): boolean {
  * Exported for graphile-export EXPORTABLE compatibility.
  *
  * @param accessToken - JWT access token (kept for API compatibility, auth handled by provider config)
+ * @param requestCache - per-request cache; a `RequestAuthzCache` bound to an API token's workspace refuses any resource outside it
  */
 export async function checkPermission<T extends WardenResourceType>(
   userId: string,
@@ -57,6 +104,18 @@ export async function checkPermission<T extends WardenResourceType>(
   _accessToken: string,
   requestCache?: Map<string, boolean>,
 ): Promise<boolean> {
+  if (
+    requestCache instanceof RequestAuthzCache &&
+    requestCache.tokenOrganizationId !== null &&
+    !(await isInWorkspace(
+      resourceType,
+      resourceId,
+      requestCache.tokenOrganizationId,
+    ))
+  ) {
+    return false;
+  }
+
   if (!isAuthzEnabled()) return true;
 
   // Safe: isAuthzEnabled() guarantees authz is defined (AUTHZ_API_URL is set)

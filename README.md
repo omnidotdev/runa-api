@@ -36,6 +36,8 @@ bun run dev
 
 Runa's MCP server is a separate service, [runa-mcp](https://github.com/omnidotdev/runa-mcp), hosted at `https://mcp.runa.omni.dev/mcp`. It forwards each request's credential to this API, so a workspace API token (`runa_...`) or a browser sign-in acts here with its own scopes and permissions. Gatekeeper JWTs are accepted only for the audiences in `GATEKEEPER_AUDIENCE` (default `https://mcp.runa.omni.dev`).
 
+A workspace API token acts as the admin who created it, but only inside the workspace it was issued for. It stops working when that admin leaves the workspace, when their account is deleted, or when the workspace is deleted.
+
 ## License
 
 The code in this repository is licensed under Apache 2.0, &copy; [Omni LLC](https://omni.dev). See [LICENSE.md](LICENSE.md) for more information.

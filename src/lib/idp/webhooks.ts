@@ -2,7 +2,8 @@
  * IDP (Identity Provider) webhook handler.
  *
  * Receives organization lifecycle events from the IDP.
- * Handles soft-deletion of settings when organizations are deleted.
+ * Handles soft-deletion of settings when organizations are deleted, and
+ * revokes API tokens whose issuing access has ended.
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -18,6 +19,11 @@ import { checkOrganizationLimit } from "lib/entitlements";
 import { FEATURE_KEYS } from "lib/graphql/plugins/authorization/constants";
 import fetchMemberCounts from "lib/idp/memberCounts";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
+import {
+  revokeMemberApiTokens,
+  revokeOrganizationApiTokens,
+  revokeUserApiTokens,
+} from "lib/tokens/apiTokens";
 
 interface OrganizationCreatedPayload {
   eventType: "organization.created";
@@ -201,12 +207,20 @@ async function handleOrganizationCreated(
 
 /**
  * Handle organization deleted event.
- * Soft-deletes the associated settings record.
+ * Revokes the workspace's API tokens and soft-deletes its settings record.
  */
 async function handleOrganizationDeleted(
   payload: OrganizationDeletedPayload,
 ): Promise<void> {
   const { organizationId, deletedAt } = payload;
+
+  const revoked = await revokeOrganizationApiTokens(organizationId);
+  if (revoked > 0) {
+    // biome-ignore lint/suspicious/noConsole: webhook logging
+    console.log(
+      `Revoked ${revoked} API token(s) of deleted org ${organizationId}`,
+    );
+  }
 
   try {
     const result = await dbPool
@@ -284,12 +298,21 @@ async function handleMemberAdded(
 
 /**
  * Handle member removed event.
- * Invalidates permission cache for the affected user.
+ * Revokes the API tokens the member created in that workspace, then
+ * invalidates permission cache for the affected user.
  */
 async function handleMemberRemoved(
   payload: MemberRemovedPayload,
 ): Promise<void> {
   const { organizationId, userId } = payload;
+
+  const revoked = await revokeMemberApiTokens(organizationId, userId);
+  if (revoked > 0) {
+    // biome-ignore lint/suspicious/noConsole: webhook logging
+    console.log(
+      `Revoked ${revoked} API token(s) created by ${userId} in org ${organizationId}`,
+    );
+  }
 
   invalidatePermissionCache(`${userId}:organization:${organizationId}:`);
 
@@ -350,7 +373,8 @@ async function handleMemberRoleChanged(
 
 /**
  * Handle user deleted event.
- * Deletes the local user record (cascades to user preferences).
+ * Revokes every API token the user created, then deletes the local user
+ * record (cascades to user preferences).
  * This is a hard delete since the user has been removed from the IDP.
  */
 async function handleUserDeleted(payload: UserDeletedPayload): Promise<void> {
@@ -359,6 +383,12 @@ async function handleUserDeleted(payload: UserDeletedPayload): Promise<void> {
   try {
     // Invalidate all cached permissions for this user first
     invalidatePermissionCache(`${userId}:`);
+
+    const revoked = await revokeUserApiTokens(userId);
+    if (revoked > 0) {
+      // biome-ignore lint/suspicious/noConsole: webhook logging
+      console.log(`Revoked ${revoked} API token(s) created by ${userId}`);
+    }
 
     // Delete the user record (cascades to user_preferences via FK)
     const result = await dbPool
