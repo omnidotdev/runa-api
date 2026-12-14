@@ -11,6 +11,7 @@
 
 import { dbPool, pgPool } from "lib/db/db";
 import { notificationDigestQueue } from "lib/db/schema";
+import { logSafeError } from "lib/logging/logSafeError";
 import { buildTasksAssignedDigestEmail } from "lib/notifications/templates/tasksAssignedDigest";
 import { notifications } from "lib/providers";
 
@@ -48,7 +49,7 @@ export const enqueueAssignmentDigest = async (
       sendAfter: new Date(Date.now() + DIGEST_WINDOW_MS),
     });
   } catch (error) {
-    console.error("[Digest Queue] Failed to enqueue:", error);
+    console.error("[Digest Queue] Failed to enqueue:", logSafeError(error));
   }
 };
 

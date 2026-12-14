@@ -22,6 +22,7 @@ import {
 } from "lib/config/env.config";
 import { users } from "lib/db/schema";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
+import { logSafeError } from "lib/logging/logSafeError";
 
 import type { ResolveUserFn } from "@envelop/generic-auth";
 import type { UserInfoClaims } from "@omnidotdev/providers";
@@ -218,7 +219,7 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
     if (err instanceof AuthenticationError) {
       console.error(`[Auth] ${err.code}: ${err.message}`);
     } else {
-      console.error("[Auth] Unexpected error:", err);
+      console.error("[Auth] Unexpected error:", logSafeError(err));
     }
 
     return null;
