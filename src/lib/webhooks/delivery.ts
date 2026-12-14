@@ -20,6 +20,7 @@ import { and, eq } from "drizzle-orm";
 
 import { dbPool, pgPool } from "lib/db/db";
 import { webhookDelivery, webhookEndpoint } from "lib/db/schema";
+import { logSafeError } from "lib/logging/logSafeError";
 import { buildWebhookRequest, nextRetryDelayMs } from "lib/webhooks/request";
 import {
   assertAllowedWebhookUrl,
@@ -95,7 +96,10 @@ export const enqueueWebhookDelivery = async (
       }));
     if (rows.length > 0) await dbPool.insert(webhookDelivery).values(rows);
   } catch (error) {
-    console.error("[Webhooks] Failed to enqueue delivery:", error);
+    console.error(
+      "[Webhooks] Failed to enqueue delivery:",
+      logSafeError(error),
+    );
   }
 };
 
