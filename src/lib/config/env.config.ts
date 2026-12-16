@@ -79,6 +79,15 @@ export const {
 export const accountExportServiceKey = (): string | undefined =>
   process.env.ACCOUNT_EXPORT_SERVICE_KEY;
 
+/**
+ * Service keys first-party products (Halcyon) authenticate to the product
+ * routes with, as JSON `{ "<product>": "<sha256 hex of the key>" }`. Only the
+ * hashes live here; the plaintext stays with the product. Read on every
+ * request; unset, blank, or malformed refuses every product call
+ */
+export const productServiceKeysConfig = (): string | undefined =>
+  process.env.PRODUCT_SERVICE_KEYS;
+
 export const isDevEnv = NODE_ENV === "development";
 export const isProdEnv = NODE_ENV === "production";
 export const protectRoutes = isProdEnv || PROTECT_ROUTES === "true";
@@ -172,4 +181,8 @@ else if (!CHRONICLE_SERVICE_KEY)
 if (!accountExportServiceKey()?.trim())
   console.warn(
     "ACCOUNT_EXPORT_SERVICE_KEY not set, Download your data exports disabled",
+  );
+if (!productServiceKeysConfig()?.trim())
+  console.warn(
+    "PRODUCT_SERVICE_KEYS not set, first-party product project grants (Halcyon tasks) disabled",
   );

@@ -14,7 +14,7 @@ import { Elysia, t } from "elysia";
 import { invalidatePermissionCache } from "lib/authz";
 import { IDP_WEBHOOK_SECRET } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
-import { settings, users } from "lib/db/schema";
+import { productProjectGrant, settings, users } from "lib/db/schema";
 import { checkOrganizationLimit } from "lib/entitlements";
 import { FEATURE_KEYS } from "lib/graphql/plugins/authorization/constants";
 import fetchMemberCounts from "lib/idp/memberCounts";
@@ -207,7 +207,8 @@ async function handleOrganizationCreated(
 
 /**
  * Handle organization deleted event.
- * Revokes the workspace's API tokens and soft-deletes its settings record.
+ * Revokes the workspace's API tokens and product grants (so no product files
+ * another task there) and soft-deletes its settings record.
  */
 async function handleOrganizationDeleted(
   payload: OrganizationDeletedPayload,
@@ -219,6 +220,17 @@ async function handleOrganizationDeleted(
     // biome-ignore lint/suspicious/noConsole: webhook logging
     console.log(
       `Revoked ${revoked} API token(s) of deleted org ${organizationId}`,
+    );
+  }
+
+  const disconnected = await dbPool
+    .delete(productProjectGrant)
+    .where(eq(productProjectGrant.organizationId, organizationId))
+    .returning({ id: productProjectGrant.id });
+  if (disconnected.length > 0) {
+    // biome-ignore lint/suspicious/noConsole: webhook logging
+    console.log(
+      `Removed ${disconnected.length} product grant(s) of deleted org ${organizationId}`,
     );
   }
 

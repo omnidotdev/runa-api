@@ -50,6 +50,11 @@ import {
   notifyNewMentions,
   notifyTaskMoved,
 } from "lib/notifications/taskActivity";
+import {
+  listProjectProductGrants,
+  productGrantProjectId,
+  revokeProjectProductGrant,
+} from "lib/products/projectGrants";
 import { events, notifications } from "lib/providers";
 import {
   deleteCommentFromIndex,
@@ -253,6 +258,11 @@ const generateGraphqlSchema = async () => {
         notifyCommentCreated,
         notifyNewMentions,
         notifyTaskMoved,
+      },
+      "lib/products/projectGrants": {
+        listProjectProductGrants,
+        productGrantProjectId,
+        revokeProjectProductGrant,
       },
       "lib/providers": { events, notifications },
       "lib/search": {
