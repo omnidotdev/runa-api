@@ -8,22 +8,23 @@
  * notification digest and unlike the warden sync queue), signs each with the
  * endpoint secret, and retries with exponential backoff up to the row's cap.
  *
- * SSRF: the destination is attacker-chosen, so every send re-validates the URL
- * AND re-resolves its host, rejecting any resolved private/loopback/metadata
- * address (defeats DNS rebinding) before connecting.
+ * SSRF: the destination is attacker-chosen, so every send goes through the
+ * shared guard, which re-validates the URL, re-resolves its host, refuses any
+ * private, loopback or metadata address, and connects to the address it
+ * checked (defeats DNS rebinding). Redirects are not followed.
  */
 
 import { randomUUID } from "node:crypto";
-import { lookup } from "node:dns/promises";
 
+import { SafeFetchError, safeFetch } from "@omnidotdev/providers/net";
 import { and, eq } from "drizzle-orm";
 
 import { dbPool, pgPool } from "lib/db/db";
 import { webhookDelivery, webhookEndpoint } from "lib/db/schema";
 import { buildWebhookRequest, nextRetryDelayMs } from "lib/webhooks/request";
 import {
-  assertAllowedWebhookUrl,
-  blockedWebhookHostReason,
+  WEBHOOK_URL_POLICY,
+  splitWebhookCredentials,
 } from "lib/webhooks/ssrfGuard";
 
 import type { WebhookEvent } from "lib/webhooks/request";
@@ -31,6 +32,8 @@ import type { WebhookEvent } from "lib/webhooks/request";
 const POLL_INTERVAL_MS = 30_000;
 const POLL_BATCH_SIZE = 100;
 const SEND_TIMEOUT_MS = 10_000;
+/** Most of an endpoint's reply to read; only the status matters */
+const MAX_REPLY_BYTES = 64 * 1024;
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -99,35 +102,50 @@ export const enqueueWebhookDelivery = async (
   }
 };
 
-/** Re-validate + re-resolve a URL, rejecting any private/loopback/metadata target. */
-const assertResolvedPublic = async (url: string): Promise<void> => {
-  assertAllowedWebhookUrl(url);
-  const { hostname } = new URL(url);
-  const addresses = await lookup(hostname, { all: true });
-  for (const { address } of addresses) {
-    const reason = blockedWebhookHostReason(address);
-    if (reason) {
-      throw new Error(`webhook host resolves to a blocked address: ${reason}`);
-    }
+/** Why a delivery failed, as recorded on the row */
+const deliveryError = (err: SafeFetchError): string => {
+  switch (err.code) {
+    case "bad_status":
+      return `endpoint responded ${err.status}`;
+    case "blocked_host":
+    case "blocked_address":
+      return "webhook host is not allowed";
+    case "redirect":
+    case "too_many_redirects":
+      return "endpoint redirected; use its final URL";
+    case "timeout":
+      return "endpoint did not answer in time";
+    default:
+      return err.message;
   }
 };
 
-/** Default sender: SSRF-check, sign, POST, throw unless 2xx. */
+/** Default sender: sign, POST through the SSRF guard, throw unless 2xx. */
 const sendWebhook: WebhookSender = async (delivery) => {
-  await assertResolvedPublic(delivery.url);
   const event = JSON.parse(delivery.payload) as WebhookEvent;
   const req = buildWebhookRequest({
     event,
     target: { url: delivery.url, secret: delivery.secret },
     deliveryId: delivery.id,
   });
-  const res = await fetch(req.url, {
-    method: "POST",
-    headers: req.headers,
-    body: req.body,
-    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`endpoint responded ${res.status}`);
+  const { url, authorization } = splitWebhookCredentials(req.url);
+
+  try {
+    await safeFetch(url, {
+      ...WEBHOOK_URL_POLICY,
+      method: "POST",
+      headers: authorization ? { ...req.headers, authorization } : req.headers,
+      body: req.body,
+      maxRedirects: 0,
+      timeoutMs: SEND_TIMEOUT_MS,
+      maxBytes: MAX_REPLY_BYTES,
+      truncate: true,
+      requireOk: true,
+    });
+  } catch (err) {
+    if (err instanceof SafeFetchError) throw new Error(deliveryError(err));
+    throw err;
+  }
 };
 
 /** Claim due deliveries and send them. `send` is injectable for tests. */
