@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
-import { lookup } from "node:dns/promises";
+
+import { safeFetch } from "@omnidotdev/providers/net";
 
 import { parseMetadata } from "./parseMetadata";
-import { isPrivateIp, parseHttpUrl } from "./ssrf";
+
+import type { SafeFetchOptions } from "@omnidotdev/providers/net";
 
 const TIMEOUT_MS = 5000;
 const MAX_HTML_BYTES = 1_000_000;
@@ -32,101 +34,43 @@ interface UnfurlResult {
   faviconDataUri: string | null;
 }
 
-/** Reject a URL whose host resolves to any non-public address. */
-const assertPublicHost = async (url: URL): Promise<void> => {
-  const addresses = await lookup(url.hostname, { all: true });
-  if (!addresses.length) throw new Error("DNS resolution failed");
-  for (const { address } of addresses) {
-    if (isPrivateIp(address)) throw new Error("Blocked (non-public address)");
+/** Parse an http(s) URL, returning the URL object or null for anything else. */
+export const parseHttpUrl = (value: string): URL | null => {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!url.hostname) return null;
+    return url;
+  } catch {
+    return null;
   }
 };
 
-/** Read a response body up to `maxBytes`, aborting the stream past the cap. */
-const readCapped = async (
-  response: Response,
-  maxBytes: number,
-): Promise<Uint8Array> => {
-  const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel();
-      break;
-    }
-    chunks.push(value);
-  }
-  const out = new Uint8Array(Math.min(total, maxBytes));
-  let offset = 0;
-  for (const chunk of chunks) {
-    if (offset + chunk.byteLength > out.length) break;
-    out.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return out;
-};
-
-/** SSRF-guarded fetch that re-validates the host on every redirect hop. */
-const safeFetch = async (
-  rawUrl: string,
-  accept: string,
-  maxBytes: number,
-): Promise<{ url: URL; body: Uint8Array; contentType: string }> => {
-  let current = parseHttpUrl(rawUrl);
-  if (!current) throw new Error("Invalid URL");
-
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    await assertPublicHost(current);
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    let response: Response;
-    try {
-      response = await fetch(current, {
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { accept, "user-agent": USER_AGENT },
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("Redirect without location");
-      const next = parseHttpUrl(new URL(location, current).toString());
-      if (!next) throw new Error("Invalid redirect target");
-      current = next;
-      continue;
-    }
-
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    return {
-      url: current,
-      body: await readCapped(response, maxBytes),
-      contentType: response.headers.get("content-type") ?? "",
-    };
-  }
-
-  throw new Error("Too many redirects");
+/**
+ * Link fetches go through the shared SSRF guard: every hop's host is resolved
+ * and must be public, and the request goes to the checked address itself
+ */
+const LINK_FETCH: SafeFetchOptions = {
+  requireHttps: false,
+  allowedPorts: "any",
+  allowIpLiterals: true,
+  maxRedirects: MAX_REDIRECTS,
+  timeoutMs: TIMEOUT_MS,
+  requireOk: true,
 };
 
 /** Fetch a favicon and encode it as a size-capped data URI, or null on failure. */
 const fetchFaviconDataUri = async (href: string): Promise<string | null> => {
   try {
-    const { body, contentType } = await safeFetch(
-      href,
-      "image/*",
-      MAX_FAVICON_BYTES,
-    );
-    if (!contentType.startsWith("image/") || !body.byteLength) return null;
+    const { body, contentType } = await safeFetch(href, {
+      ...LINK_FETCH,
+      headers: { accept: "image/*", "user-agent": USER_AGENT },
+      maxBytes: MAX_FAVICON_BYTES,
+      contentTypes: ["image/*"],
+    });
+    if (!body.byteLength) return null;
     const base64 = Buffer.from(body).toString("base64");
-    return `data:${contentType.split(";")[0]};base64,${base64}`;
+    return `data:${contentType};base64,${base64}`;
   } catch {
     return null;
   }
@@ -184,16 +128,19 @@ const fetchUnfurl = async (rawUrl: string): Promise<UnfurlResult> => {
   let sameHostDeclared = false;
 
   try {
-    const { url, body, contentType } = await safeFetch(
-      rawUrl,
-      "text/html,application/xhtml+xml",
-      MAX_HTML_BYTES,
-    );
-    if (contentType.includes("text/html")) {
-      const meta = parseMetadata(
-        new TextDecoder().decode(body),
-        url.toString(),
-      );
+    const page = await safeFetch(rawUrl, {
+      ...LINK_FETCH,
+      headers: {
+        accept: "text/html,application/xhtml+xml",
+        "user-agent": USER_AGENT,
+      },
+      maxBytes: MAX_HTML_BYTES,
+      // the head carries the metadata, so a long page is read in part
+      truncate: true,
+    });
+    const { url } = page;
+    if (page.contentType === "text/html") {
+      const meta = parseMetadata(page.text(), url.toString());
       title = meta.title;
       description = meta.description;
       imageUrl = meta.imageUrl;
