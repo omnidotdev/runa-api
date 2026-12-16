@@ -58,6 +58,12 @@ const SmartTagPlugin = jsonPgSmartTags({
       warden_sync_queue: {
         tags: { behavior: "-*" },
       },
+      // Product project grants are created only through the product routes
+      // (service key plus a relayed member token) and listed or revoked through
+      // the authorized ProductGrant plugin; no auto-CRUD
+      product_project_grant: {
+        tags: { behavior: "-*" },
+      },
       // Storage accounting for project images, written only by the upload
       // routes and media cleanup; never part of the public API surface
       project_media: {

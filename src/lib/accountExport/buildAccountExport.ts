@@ -38,6 +38,7 @@ import {
   notificationDigestQueue,
   notificationPreferences,
   posts,
+  productProjectGrant,
   projectColumns,
   projectLabels,
   projectLinks,
@@ -493,6 +494,12 @@ const workspaceCollections = (organizationId: string, db: Db): Collection[] => {
       table: calendarFeedToken,
       where: eq(calendarFeedToken.organizationId, organizationId),
       omit: ["tokenHash"],
+    },
+    {
+      // Products connected to the workspace's projects (no secret is stored)
+      key: "connectedProducts",
+      table: productProjectGrant,
+      where: eq(productProjectGrant.organizationId, organizationId),
     },
     {
       // The destination's site only (its full address can carry a secret),

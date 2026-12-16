@@ -47,6 +47,7 @@ import {
 import { MAX_UPLOAD_BYTES } from "lib/media/mediaConfig";
 import { createRateLimit } from "lib/middleware/rateLimit";
 import { startDigestPoller } from "lib/notifications/digestQueue";
+import productRoutes from "lib/products";
 import {
   SEARCH_RECONCILE_INTERVAL_MS,
   initializeSearchIndexes,
@@ -212,6 +213,9 @@ async function startServer(): Promise<void> {
     .use(idpWebhook)
     // "Download your data": Gatekeeper's service-key call, no user auth
     .use(accountExportRoutes)
+    // First-party products (Halcyon) filing tasks in a granted project:
+    // product service-key calls, never a user session
+    .use(productRoutes)
     .use(calendarFeedRoutes)
     .use(attachmentUploadRoutes)
     .use(attachmentDeleteRoutes)

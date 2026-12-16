@@ -16,6 +16,7 @@ import { moderateText } from "lib/moderation";
 import { resolveAssignmentDigestItem, resolveAssignmentEmail } from "lib/notifications/assignmentEmail";
 import { enqueueAssignmentDigest } from "lib/notifications/digestQueue";
 import { notifyCommentCreated, notifyNewMentions, notifyTaskMoved } from "lib/notifications/taskActivity";
+import { listProjectProductGrants, productGrantProjectId, revokeProjectProductGrant } from "lib/products/projectGrants";
 import { events, notifications } from "lib/providers";
 import { deleteCommentFromIndex, deleteProjectFromIndex, deleteTaskFromIndex, indexComment, indexProject, indexTask } from "lib/search";
 import { moveTask } from "lib/tasks/moveTask";
@@ -1264,6 +1265,100 @@ const spec_post = {
   executor: executor
 };
 const postCodec = recordCodec(spec_post);
+const productProjectGrantIdentifier = sql.identifier("public", "product_project_grant");
+const productProjectGrantCodec = recordCodec({
+  name: "productProjectGrant",
+  identifier: productProjectGrantIdentifier,
+  attributes: {
+    __proto__: null,
+    id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    organization_id: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    project_id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    column_id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    product: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    granted_by: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    created_at: {
+      codec: TYPES.timestamptz,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    }
+  },
+  extensions: {
+    oid: "17470",
+    isTableLike: true,
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "product_project_grant"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-*"
+    }
+  },
+  executor: executor
+});
 const projectIdentifier = sql.identifier("public", "project");
 const spec_project = {
   name: "project",
@@ -3038,6 +3133,39 @@ const post_resourceOptionsConfig = {
   uniques: postUniques,
   selectAuth: key7
 };
+const product_project_grant_resourceOptionsConfig = {
+  executor: executor,
+  name: "product_project_grant",
+  identifier: "main.public.product_project_grant",
+  from: productProjectGrantIdentifier,
+  codec: productProjectGrantCodec,
+  extensions: {
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "product_project_grant"
+    },
+    tags: {
+      behavior: "-*"
+    },
+    canSelect: true,
+    canInsert: true,
+    canUpdate: true,
+    canDelete: true
+  },
+  uniques: [{
+    attributes: ["id"],
+    isPrimary: true
+  }, {
+    attributes: ["project_id", "product"],
+    extensions: {
+      tags: {
+        __proto__: null,
+        behavior: ["-update", "-delete"]
+      }
+    }
+  }]
+};
 const projectUniques = [{
   attributes: ["id"],
   isPrimary: true
@@ -3391,6 +3519,7 @@ const registryConfig = {
     notificationDigestQueue: notificationDigestQueueCodec,
     notificationPreference: notificationPreferenceCodec,
     post: postCodec,
+    productProjectGrant: productProjectGrantCodec,
     project: projectCodec,
     projectColumn: projectColumnCodec,
     projectLabel: projectLabelCodec,
@@ -3464,6 +3593,7 @@ const registryConfig = {
     notification_digest_queue: notification_digest_queue_resourceOptionsConfig,
     notification_preference: notification_preference_resourceOptionsConfig,
     post: post_resourceOptionsConfig,
+    product_project_grant: product_project_grant_resourceOptionsConfig,
     project: project_resourceOptionsConfig,
     project_column: project_column_resourceOptionsConfig,
     project_label: project_label_resourceOptionsConfig,
@@ -3648,6 +3778,13 @@ const registryConfig = {
         localAttributes: ["id"],
         remoteAttributes: ["column_id"],
         isReferencee: true
+      },
+      productProjectGrantsByTheirColumnId: {
+        localCodec: columnCodec,
+        remoteResourceOptions: product_project_grant_resourceOptionsConfig,
+        localAttributes: ["id"],
+        remoteAttributes: ["column_id"],
+        isReferencee: true
       }
     },
     emoji: {
@@ -3735,6 +3872,23 @@ const registryConfig = {
         isReferencee: true
       }
     },
+    productProjectGrant: {
+      __proto__: null,
+      columnByMyColumnId: {
+        localCodec: productProjectGrantCodec,
+        remoteResourceOptions: column_resourceOptionsConfig,
+        localAttributes: ["column_id"],
+        remoteAttributes: ["id"],
+        isUnique: true
+      },
+      projectByMyProjectId: {
+        localCodec: productProjectGrantCodec,
+        remoteResourceOptions: project_resourceOptionsConfig,
+        localAttributes: ["project_id"],
+        remoteAttributes: ["id"],
+        isUnique: true
+      }
+    },
     project: {
       __proto__: null,
       projectColumnByMyProjectColumnId: {
@@ -3796,6 +3950,13 @@ const registryConfig = {
       projectMediaByTheirProjectId: {
         localCodec: projectCodec,
         remoteResourceOptions: project_media_resourceOptionsConfig,
+        localAttributes: ["id"],
+        remoteAttributes: ["project_id"],
+        isReferencee: true
+      },
+      productProjectGrantsByTheirProjectId: {
+        localCodec: projectCodec,
+        remoteResourceOptions: product_project_grant_resourceOptionsConfig,
         localAttributes: ["id"],
         remoteAttributes: ["project_id"],
         isReferencee: true
@@ -20253,6 +20414,30 @@ input RevokeApiTokenInput {
   id: UUID!
 }
 
+"""A first-party product connected to a project."""
+type ProjectProductGrant {
+  id: UUID
+
+  """Product id, e.g. halcyon."""
+  product: String
+
+  """Product display name."""
+  productName: String
+
+  """Column the product files its tasks in."""
+  columnTitle: String
+  createdAt: String
+}
+
+type RevokeProductProjectGrantPayload {
+  id: UUID
+  revoked: Boolean
+}
+
+input RevokeProductProjectGrantInput {
+  id: UUID!
+}
+
 """A project's calendar feed status, without the secret feed URL."""
 type CalendarFeedStatus {
   projectId: UUID
@@ -21154,6 +21339,9 @@ type Query implements Node {
   """List a workspace's API tokens (requires workspace admin). Secret-less."""
   apiTokens(organizationId: String!): [ApiTokenInfo!]
 
+  """Products connected to a project (requires project member)."""
+  projectProductGrants(projectId: UUID!): [ProjectProductGrant!]
+
   """
   A project's calendar feed status (requires workspace admin). Secret-less.
   """
@@ -21545,6 +21733,14 @@ type Mutation {
     """
     input: RevokeApiTokenInput!
   ): RevokeApiTokenPayload
+
+  """Disconnect a product from a project (requires project admin)."""
+  revokeProductProjectGrant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RevokeProductProjectGrantInput!
+  ): RevokeProductProjectGrantPayload
 
   """
   Create or regenerate a project's calendar feed URL (requires workspace admin). Returns the URL once.
@@ -21971,6 +22167,17 @@ export const objects = {
           filter: Task_assigneesfilterApplyPlan,
           orderBy: applyOrderByArgToConnection
         }
+      },
+      projectProductGrants(_$root, fieldArgs) {
+        const $projectId = fieldArgs.getRaw("projectId"),
+          $observer = context().get("observer"),
+          $accessToken = context().get("accessToken"),
+          $authzCache = context().get("authzCache");
+        return lambda([$observer, $accessToken, $authzCache, $projectId], async ([observer, accessToken, authzCache, projectId]) => {
+          if (!observer || !accessToken) throw Error("Unauthorized");
+          if (!(await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+          return listProjectProductGrants(projectId);
+        }, !1);
       },
       projectProjectLabel(_$root, {
         $projectId,
@@ -23023,6 +23230,23 @@ ${String(Mutation_moveTask_plan)}`);
           if (!(await checkPermission(observer.identityProviderId, "organization", input.organizationId, "member", accessToken, authzCache))) throw Error("Unauthorized");
           return {
             revoked: await revokeUserCalendarFeedToken(observer.id, input.organizationId)
+          };
+        }, !1);
+      },
+      revokeProductProjectGrant(_$root, fieldArgs) {
+        const $input = fieldArgs.getRaw("input"),
+          $observer = context().get("observer"),
+          $accessToken = context().get("accessToken"),
+          $authzCache = context().get("authzCache");
+        return lambda([$observer, $accessToken, $authzCache, $input], async ([observer, accessToken, authzCache, input]) => {
+          if (!observer || !accessToken) throw Error("Unauthorized");
+          const projectId = await productGrantProjectId(input.id);
+          if (!projectId) throw Error("Not found");
+          if (!(await checkPermission(observer.identityProviderId, "project", projectId, "admin", accessToken, authzCache))) throw Error("Unauthorized");
+          const revoked = await revokeProjectProductGrant(input.id);
+          return {
+            id: input.id,
+            revoked
           };
         }, !1);
       },
@@ -24869,6 +25093,21 @@ ${String(oldPlan62)}`);
       }
     }
   },
+  ProjectProductGrant: {
+    plans: {
+      columnTitle($row) {
+        return lambda($row, r => r?.["columnTitle"] ?? null);
+      },
+      createdAt: WebhookEndpointInfo_createdAt_plan,
+      id: MoveTaskPayload_taskId_plan,
+      product($row) {
+        return lambda($row, r => r?.["product"] ?? null);
+      },
+      productName($row) {
+        return lambda($row, r => r?.["productName"] ?? null);
+      }
+    }
+  },
   ProjectProjectLabel: {
     assertStep: assertPgClassSingleStep,
     plans: {
@@ -24973,6 +25212,12 @@ ${String(oldPlan62)}`);
   },
   RevokeMyCalendarFeedTokenPayload: {
     plans: {
+      revoked: RevokeApiTokenPayload_revoked_plan
+    }
+  },
+  RevokeProductProjectGrantPayload: {
+    plans: {
+      id: MoveTaskPayload_taskId_plan,
       revoked: RevokeApiTokenPayload_revoked_plan
     }
   },

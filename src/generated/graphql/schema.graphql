@@ -10117,6 +10117,30 @@ input RevokeApiTokenInput {
   id: UUID!
 }
 
+"""A first-party product connected to a project."""
+type ProjectProductGrant {
+  id: UUID
+
+  """Product id, e.g. halcyon."""
+  product: String
+
+  """Product display name."""
+  productName: String
+
+  """Column the product files its tasks in."""
+  columnTitle: String
+  createdAt: String
+}
+
+type RevokeProductProjectGrantPayload {
+  id: UUID
+  revoked: Boolean
+}
+
+input RevokeProductProjectGrantInput {
+  id: UUID!
+}
+
 """A project's calendar feed status, without the secret feed URL."""
 type CalendarFeedStatus {
   projectId: UUID
@@ -11018,6 +11042,9 @@ type Query implements Node {
   """List a workspace's API tokens (requires workspace admin). Secret-less."""
   apiTokens(organizationId: String!): [ApiTokenInfo!]
 
+  """Products connected to a project (requires project member)."""
+  projectProductGrants(projectId: UUID!): [ProjectProductGrant!]
+
   """
   A project's calendar feed status (requires workspace admin). Secret-less.
   """
@@ -11409,6 +11436,14 @@ type Mutation {
     """
     input: RevokeApiTokenInput!
   ): RevokeApiTokenPayload
+
+  """Disconnect a product from a project (requires project admin)."""
+  revokeProductProjectGrant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RevokeProductProjectGrantInput!
+  ): RevokeProductProjectGrantPayload
 
   """
   Create or regenerate a project's calendar feed URL (requires workspace admin). Returns the URL once.

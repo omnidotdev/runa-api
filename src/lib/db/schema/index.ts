@@ -21,6 +21,7 @@ export * from "./linkUnfurl.table";
 export * from "./notificationDigestQueue.table";
 export * from "./notificationPreference.table";
 export * from "./post.table";
+export * from "./productProjectGrant.table";
 export * from "./project.table";
 export * from "./projectColumn.table";
 export * from "./projectLabel.table";
