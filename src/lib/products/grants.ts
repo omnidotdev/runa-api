@@ -18,6 +18,7 @@ import {
   columns,
   posts,
   productProjectGrant,
+  productTaskRequest,
   projects,
   tasks,
   users,
@@ -71,6 +72,18 @@ export const PRODUCT_TEXT_LIMITS = {
   comment: 10_000,
 } as const;
 
+/**
+ * An idempotency key a product may send when filing a task: 8 to 128
+ * letters, digits, dashes or underscores (a UUID fits)
+ */
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,128}$/;
+
+export const isIdempotencyKey = (value: string): boolean =>
+  IDEMPOTENCY_KEY.test(value);
+
+/** Thrown inside the filing transaction when another request won its key */
+class IdempotencyKeyTaken extends Error {}
+
 export const createProductGrantService = (deps: ProductGrantDeps) => {
   const { db } = deps;
 
@@ -103,6 +116,25 @@ export const createProductGrantService = (deps: ProductGrantDeps) => {
         ),
       );
     return grant ?? null;
+  };
+
+  /** The task already filed under a grant with this key, if any */
+  const findRequestedTask = async (grantId: string, idempotencyKey: string) => {
+    const [task] = await db
+      .select({
+        id: tasks.id,
+        number: tasks.number,
+        projectId: tasks.projectId,
+      })
+      .from(productTaskRequest)
+      .innerJoin(tasks, eq(tasks.id, productTaskRequest.taskId))
+      .where(
+        and(
+          eq(productTaskRequest.grantId, grantId),
+          eq(productTaskRequest.idempotencyKey, idempotencyKey),
+        ),
+      );
+    return task ?? null;
   };
 
   return {
@@ -259,18 +291,30 @@ export const createProductGrantService = (deps: ProductGrantDeps) => {
     /**
      * File a task in the granted project's column, authored by the product's
      * service user, at the end of the column. Plain text in, escaped HTML
-     * stored (the editor's format), so product text never injects markup
+     * stored (the editor's format), so product text never injects markup.
+     * With an idempotency key (validated by the route), a key already used
+     * under the grant answers with the task filed then, and files nothing:
+     * a product retrying a call that timed out after the task was saved
+     * never files it twice. Two requests racing on one key file one task,
+     * held by the receipt's unique constraint
      */
     async createTaskForProduct(input: {
       product: FirstPartyProduct;
       grantId: string;
       title: string;
       description: string;
+      idempotencyKey?: string;
     }): Promise<
       Result<{ id: string; number: number | null; projectId: string }>
     > {
       const grant = await findGrant(input.product, input.grantId);
       if (!grant) return fail("not_found");
+
+      const { idempotencyKey } = input;
+      if (idempotencyKey) {
+        const filed = await findRequestedTask(grant.id, idempotencyKey);
+        if (filed) return ok(filed);
+      }
 
       const [{ total } = { total: 0 }] = await db
         .select({ total: count() })
@@ -290,18 +334,46 @@ export const createProductGrantService = (deps: ProductGrantDeps) => {
         .orderBy(desc(tasks.columnIndex))
         .limit(1);
 
-      const [task] = await db
-        .insert(tasks)
-        .values({
-          content: plainTextToHtml(input.title),
-          description: plainTextToHtml(input.description),
-          projectId: grant.projectId,
-          columnId: grant.columnId,
-          columnIndex: generateKeyBetween(last?.columnIndex ?? null, null),
-          authorId: author.id,
-        })
-        .returning();
-      if (!task) throw new Error("task insert returned no row");
+      let task: typeof tasks.$inferSelect;
+      try {
+        task = await db.transaction(async (tx) => {
+          const [created] = await tx
+            .insert(tasks)
+            .values({
+              content: plainTextToHtml(input.title),
+              description: plainTextToHtml(input.description),
+              projectId: grant.projectId,
+              columnId: grant.columnId,
+              columnIndex: generateKeyBetween(last?.columnIndex ?? null, null),
+              authorId: author.id,
+            })
+            .returning();
+          if (!created) throw new Error("task insert returned no row");
+
+          if (idempotencyKey) {
+            // A request racing on the same key waits here for the other to
+            // commit, then finds the key taken and rolls its own task back
+            const [receipt] = await tx
+              .insert(productTaskRequest)
+              .values({ grantId: grant.id, idempotencyKey, taskId: created.id })
+              .onConflictDoNothing({
+                target: [
+                  productTaskRequest.grantId,
+                  productTaskRequest.idempotencyKey,
+                ],
+              })
+              .returning({ id: productTaskRequest.id });
+            if (!receipt) throw new IdempotencyKeyTaken();
+          }
+
+          return created;
+        });
+      } catch (err) {
+        if (!(err instanceof IdempotencyKeyTaken) || !idempotencyKey) throw err;
+        const filed = await findRequestedTask(grant.id, idempotencyKey);
+        if (!filed) throw new Error("idempotency receipt has no task");
+        return ok(filed);
+      }
 
       // side effects never fail the write (the same contract as the GraphQL
       // mutations' post-commit plugins)

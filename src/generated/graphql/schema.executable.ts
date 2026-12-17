@@ -180,7 +180,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17387",
+    oid: "17181",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -253,7 +253,7 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "16399",
+    oid: "16397",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -435,7 +435,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "17153",
+    oid: "17015",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -546,7 +546,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17405",
+    oid: "17192",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -653,7 +653,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "16410",
+    oid: "16405",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -736,7 +736,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "16772",
+    oid: "16689",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -839,7 +839,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "16601",
+    oid: "16567",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -968,7 +968,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17323",
+    oid: "17141",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1043,7 +1043,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17236",
+    oid: "17075",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1163,7 +1163,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "17214",
+    oid: "17058",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1254,7 +1254,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "16423",
+    oid: "16415",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1345,12 +1345,86 @@ const productProjectGrantCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17470",
+    oid: "17239",
     isTableLike: true,
     pg: {
       serviceName: "main",
       schemaName: "public",
       name: "product_project_grant"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-*"
+    }
+  },
+  executor: executor
+});
+const productTaskRequestIdentifier = sql.identifier("public", "product_task_request");
+const productTaskRequestCodec = recordCodec({
+  name: "productTaskRequest",
+  identifier: productTaskRequestIdentifier,
+  attributes: {
+    __proto__: null,
+    id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    grant_id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    idempotency_key: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    task_id: {
+      codec: TYPES.uuid,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    created_at: {
+      codec: TYPES.timestamptz,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    }
+  },
+  extensions: {
+    oid: "17262",
+    isTableLike: true,
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "product_task_request"
     },
     tags: {
       __proto__: null,
@@ -1528,7 +1602,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "16436",
+    oid: "16425",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1621,7 +1695,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "16666",
+    oid: "16606",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1712,7 +1786,7 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "16984",
+    oid: "16878",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1810,7 +1884,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "17066",
+    oid: "16942",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1901,7 +1975,7 @@ const projectMediaCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17445",
+    oid: "17221",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1954,7 +2028,7 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "17000",
+    oid: "16888",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2077,7 +2151,7 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "16485",
+    oid: "16460",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2232,7 +2306,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "16451",
+    oid: "16436",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2293,7 +2367,7 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "16615",
+    oid: "16577",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2392,7 +2466,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "16470",
+    oid: "16448",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2495,7 +2569,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "16683",
+    oid: "16617",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2598,7 +2672,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17194",
+    oid: "17045",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2733,7 +2807,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17344",
+    oid: "17155",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2848,7 +2922,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17365",
+    oid: "17167",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -3158,6 +3232,39 @@ const product_project_grant_resourceOptionsConfig = {
     isPrimary: true
   }, {
     attributes: ["project_id", "product"],
+    extensions: {
+      tags: {
+        __proto__: null,
+        behavior: ["-update", "-delete"]
+      }
+    }
+  }]
+};
+const product_task_request_resourceOptionsConfig = {
+  executor: executor,
+  name: "product_task_request",
+  identifier: "main.public.product_task_request",
+  from: productTaskRequestIdentifier,
+  codec: productTaskRequestCodec,
+  extensions: {
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "product_task_request"
+    },
+    tags: {
+      behavior: "-*"
+    },
+    canSelect: true,
+    canInsert: true,
+    canUpdate: true,
+    canDelete: true
+  },
+  uniques: [{
+    attributes: ["id"],
+    isPrimary: true
+  }, {
+    attributes: ["grant_id", "idempotency_key"],
     extensions: {
       tags: {
         __proto__: null,
@@ -3520,6 +3627,7 @@ const registryConfig = {
     notificationPreference: notificationPreferenceCodec,
     post: postCodec,
     productProjectGrant: productProjectGrantCodec,
+    productTaskRequest: productTaskRequestCodec,
     project: projectCodec,
     projectColumn: projectColumnCodec,
     projectLabel: projectLabelCodec,
@@ -3594,6 +3702,7 @@ const registryConfig = {
     notification_preference: notification_preference_resourceOptionsConfig,
     post: post_resourceOptionsConfig,
     product_project_grant: product_project_grant_resourceOptionsConfig,
+    product_task_request: product_task_request_resourceOptionsConfig,
     project: project_resourceOptionsConfig,
     project_column: project_column_resourceOptionsConfig,
     project_label: project_label_resourceOptionsConfig,
@@ -3887,6 +3996,30 @@ const registryConfig = {
         localAttributes: ["project_id"],
         remoteAttributes: ["id"],
         isUnique: true
+      },
+      productTaskRequestsByTheirGrantId: {
+        localCodec: productProjectGrantCodec,
+        remoteResourceOptions: product_task_request_resourceOptionsConfig,
+        localAttributes: ["id"],
+        remoteAttributes: ["grant_id"],
+        isReferencee: true
+      }
+    },
+    productTaskRequest: {
+      __proto__: null,
+      productProjectGrantByMyGrantId: {
+        localCodec: productTaskRequestCodec,
+        remoteResourceOptions: product_project_grant_resourceOptionsConfig,
+        localAttributes: ["grant_id"],
+        remoteAttributes: ["id"],
+        isUnique: true
+      },
+      taskByMyTaskId: {
+        localCodec: productTaskRequestCodec,
+        remoteResourceOptions: task_resourceOptionsConfig,
+        localAttributes: ["task_id"],
+        remoteAttributes: ["id"],
+        isUnique: true
       }
     },
     project: {
@@ -4066,6 +4199,13 @@ const registryConfig = {
       attachmentsByTheirTaskId: {
         localCodec: taskCodec,
         remoteResourceOptions: attachment_resourceOptionsConfig,
+        localAttributes: ["id"],
+        remoteAttributes: ["task_id"],
+        isReferencee: true
+      },
+      productTaskRequestsByTheirTaskId: {
+        localCodec: taskCodec,
+        remoteResourceOptions: product_task_request_resourceOptionsConfig,
         localAttributes: ["id"],
         remoteAttributes: ["task_id"],
         isReferencee: true

@@ -528,12 +528,14 @@ async function* workspaceChunks(
 
 /**
  * Tables left out on purpose: shared or system records that are not anyone's
- * data (the link preview cache, the authorization sync queue) and the
- * outgoing webhook delivery queue (copies of events about data already
- * exported). A test asserts every other table is exported
+ * data (the link preview cache, the authorization sync queue, a product's
+ * retry receipts, which only pair a key it sent with a task already
+ * exported) and the outgoing webhook delivery queue (copies of events about
+ * data already exported). A test asserts every other table is exported
  */
 export const NOT_EXPORTED_TABLES = [
   "link_unfurl",
+  "product_task_request",
   "warden_sync_queue",
   "webhook_delivery",
 ] as const;

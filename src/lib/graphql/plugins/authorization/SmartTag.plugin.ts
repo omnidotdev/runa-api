@@ -64,6 +64,11 @@ const SmartTagPlugin = jsonPgSmartTags({
       product_project_grant: {
         tags: { behavior: "-*" },
       },
+      // Receipts of tasks a product filed with an idempotency key, written
+      // and read only by the product routes; never part of the public API
+      product_task_request: {
+        tags: { behavior: "-*" },
+      },
       // Storage accounting for project images, written only by the upload
       // routes and media cleanup; never part of the public API surface
       project_media: {
