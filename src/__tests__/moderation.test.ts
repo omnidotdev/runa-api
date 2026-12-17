@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  CONTENT_REFUSED_CODE,
+  CONTENT_REFUSED_MESSAGE,
   MODERATION_BLOCK_SCORE,
   parseModerationResponse,
   shouldBlock,
@@ -58,5 +60,14 @@ describe("shouldBlock", () => {
 
   it("does not block clean content", () => {
     expect(shouldBlock({ ...base, flagged: false, score: 0.01 })).toBe(false);
+  });
+});
+
+describe("content refusal", () => {
+  it("uses the fleet code and message", () => {
+    expect(CONTENT_REFUSED_CODE).toBe("CONTENT_REFUSED");
+    expect(CONTENT_REFUSED_MESSAGE).toBe(
+      "This doesn't meet our content guidelines. Edit it and try again.",
+    );
   });
 });

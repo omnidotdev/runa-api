@@ -180,7 +180,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17181",
+    oid: "17387",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -253,7 +253,7 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "16397",
+    oid: "16399",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -435,7 +435,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "17015",
+    oid: "17153",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -546,7 +546,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17192",
+    oid: "17405",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -653,7 +653,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "16405",
+    oid: "16410",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -736,7 +736,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "16689",
+    oid: "16772",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -839,7 +839,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "16567",
+    oid: "16601",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -968,7 +968,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17141",
+    oid: "17323",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1043,7 +1043,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17075",
+    oid: "17236",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1163,7 +1163,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "17058",
+    oid: "17214",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1254,7 +1254,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "16415",
+    oid: "16423",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1345,7 +1345,7 @@ const productProjectGrantCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17239",
+    oid: "17470",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1419,7 +1419,7 @@ const productTaskRequestCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17262",
+    oid: "17500",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1602,7 +1602,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "16425",
+    oid: "16436",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1695,7 +1695,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "16606",
+    oid: "16666",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1786,7 +1786,7 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "16878",
+    oid: "16984",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1884,7 +1884,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "16942",
+    oid: "17066",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1975,7 +1975,7 @@ const projectMediaCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17221",
+    oid: "17445",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2028,7 +2028,7 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "16888",
+    oid: "17000",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2151,7 +2151,7 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "16460",
+    oid: "16485",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2306,7 +2306,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "16436",
+    oid: "16451",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2367,7 +2367,7 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "16577",
+    oid: "16615",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2466,7 +2466,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "16448",
+    oid: "16470",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2569,7 +2569,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "16617",
+    oid: "16683",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2672,7 +2672,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17045",
+    oid: "17194",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2807,7 +2807,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17155",
+    oid: "17344",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2922,7 +2922,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17167",
+    oid: "17365",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -6545,9 +6545,9 @@ const planWrapper7 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -6867,9 +6867,9 @@ const planWrapper14 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -7110,9 +7110,9 @@ const planWrapper19 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -7483,9 +7483,9 @@ const planWrapper28 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -7882,9 +7882,9 @@ const planWrapper37 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -8217,9 +8217,9 @@ const planWrapper44 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -8456,9 +8456,9 @@ const planWrapper49 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
@@ -8805,9 +8805,9 @@ const planWrapper57 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This content was flagged as inappropriate language. Please edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
         extensions: {
-          code: "CONTENT_MODERATED"
+          code: "CONTENT_REFUSED"
         }
       });
     }
