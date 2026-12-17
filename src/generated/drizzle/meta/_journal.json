@@ -547,6 +547,13 @@
       "when": 1797450829452,
       "tag": "0077_omniscient_la_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797487188711,
+      "tag": "0078_quick_living_tribunal",
+      "breakpoints": true
     }
   ]
 }

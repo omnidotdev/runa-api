@@ -23,6 +23,7 @@ import {
   columns,
   posts,
   productProjectGrant,
+  productTaskRequest,
   projectColumns,
   projects,
   tasks,
@@ -85,12 +86,20 @@ const app = createProductRoutes({
 const call = async (
   method: string,
   path: string,
-  opts: { key?: string | null; member?: string; body?: unknown } = {},
+  opts: {
+    key?: string | null;
+    member?: string;
+    body?: unknown;
+    idempotencyKey?: string;
+  } = {},
 ) => {
   const headers: Record<string, string> = {};
   const key = opts.key === undefined ? KEY : opts.key;
   if (key) headers.authorization = `Bearer ${key}`;
   if (opts.member) headers["x-runa-member-token"] = opts.member;
+  if (opts.idempotencyKey !== undefined) {
+    headers["idempotency-key"] = opts.idempotencyKey;
+  }
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   const response = await app.handle(
     new Request(`http://localhost${path}`, {
@@ -505,5 +514,144 @@ describe("filing tasks and comments", () => {
       .from(productProjectGrant)
       .where(eq(productProjectGrant.id, granted.grant.id));
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("filing a task with an idempotency key", () => {
+  const fileTask = (
+    grantId: string,
+    idempotencyKey?: string,
+    title = "Retry",
+  ) =>
+    call("POST", `/products/grants/${grantId}/tasks`, {
+      body: { title },
+      idempotencyKey,
+    });
+
+  const tasksTitled = (title: string) =>
+    dbPool
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.projectId, boardA.projectId),
+          eq(tasks.content, `<p>${title}</p>`),
+        ),
+      );
+
+  test("a replay returns the task filed first and files nothing", async () => {
+    const { body: granted } = await grantA();
+    const key = `link-${randomUUID()}`;
+
+    const first = await fileTask(granted.grant.id, key, "Replayed task");
+    expect(first.status).toBe(200);
+    const again = await fileTask(granted.grant.id, key, "Replayed task");
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+
+    expect(await tasksTitled("Replayed task")).toHaveLength(1);
+    // the replay announces nothing
+    expect(emitted.map((event) => event.type)).toEqual(["runa.task.created"]);
+  });
+
+  test("a replay is answered even at the task limit", async () => {
+    const { body: granted } = await grantA();
+    const key = `link-${randomUUID()}`;
+    const first = await fileTask(granted.grant.id, key);
+    withinLimit = false;
+    const again = await fileTask(granted.grant.id, key);
+    expect(again.status).toBe(200);
+    expect(again.body.task.id).toBe(first.body.task.id);
+  });
+
+  test("a different key files another task", async () => {
+    const { body: granted } = await grantA();
+    const first = await fileTask(
+      granted.grant.id,
+      `link-${randomUUID()}`,
+      "Keyed apart",
+    );
+    const second = await fileTask(
+      granted.grant.id,
+      `link-${randomUUID()}`,
+      "Keyed apart",
+    );
+    expect(second.body.task.id).not.toBe(first.body.task.id);
+    expect(await tasksTitled("Keyed apart")).toHaveLength(2);
+  });
+
+  test("no key files every time, as before", async () => {
+    const { body: granted } = await grantA();
+    await fileTask(granted.grant.id, undefined, "Unkeyed");
+    await fileTask(granted.grant.id, undefined, "Unkeyed");
+    expect(await tasksTitled("Unkeyed")).toHaveLength(2);
+  });
+
+  test("a key is scoped to its grant", async () => {
+    const { body: grantedA } = await grantA();
+    memberships.add(`${MEMBER_A}:${boardB.projectId}`);
+    const grantedB = await call("POST", "/products/grants", {
+      member: "member-a",
+      body: {
+        organizationId: ORG_B,
+        projectId: boardB.projectId,
+        columnId: boardB.columnId,
+      },
+    });
+    expect(grantedB.status).toBe(200);
+
+    const key = `link-${randomUUID()}`;
+    const inA = await fileTask(grantedA.grant.id, key);
+    const inB = await fileTask(grantedB.body.grant.id, key);
+    expect(inB.status).toBe(200);
+    expect(inB.body.task.id).not.toBe(inA.body.task.id);
+    expect(inA.body.task.projectId).toBe(boardA.projectId);
+    expect(inB.body.task.projectId).toBe(boardB.projectId);
+  });
+
+  test("concurrent requests with one key file one task", async () => {
+    const { body: granted } = await grantA();
+    const key = `link-${randomUUID()}`;
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        fileTask(granted.grant.id, key, "Raced task"),
+      ),
+    );
+    for (const result of results) expect(result.status).toBe(200);
+    const ids = new Set(results.map((result) => result.body.task.id));
+    expect(ids.size).toBe(1);
+
+    expect(await tasksTitled("Raced task")).toHaveLength(1);
+    expect(
+      await dbPool
+        .select()
+        .from(productTaskRequest)
+        .where(eq(productTaskRequest.idempotencyKey, key)),
+    ).toHaveLength(1);
+    expect(emitted.map((event) => event.type)).toEqual(["runa.task.created"]);
+  });
+
+  test("a malformed key is refused and files nothing", async () => {
+    const { body: granted } = await grantA();
+    for (const key of ["", "short", "has space in it", "x".repeat(129)]) {
+      const result = await fileTask(granted.grant.id, key, "Badly keyed");
+      expect(result.status).toBe(400);
+      expect(result.body).toEqual({ error: "Invalid idempotency key" });
+    }
+    expect(await tasksTitled("Badly keyed")).toHaveLength(0);
+  });
+
+  test("revoking the grant removes its receipts", async () => {
+    const { body: granted } = await grantA();
+    const key = `link-${randomUUID()}`;
+    await fileTask(granted.grant.id, key);
+    await call("DELETE", `/products/grants/${granted.grant.id}`);
+    expect(
+      await dbPool
+        .select()
+        .from(productTaskRequest)
+        .where(eq(productTaskRequest.idempotencyKey, key)),
+    ).toHaveLength(0);
   });
 });

@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 
 import { isUuid } from "lib/accountExport/accountExportAuth";
-import { PRODUCT_TEXT_LIMITS } from "lib/products/grants";
+import { PRODUCT_TEXT_LIMITS, isIdempotencyKey } from "lib/products/grants";
 import {
   authenticateProduct,
   parseProductServiceKeys,
@@ -22,6 +22,9 @@ interface ProductRouteDeps {
 
 /** Header a product relays the signed-in member's Gatekeeper token in */
 const MEMBER_TOKEN_HEADER = "x-runa-member-token";
+
+/** Header a product sends to file a task at most once per key and grant */
+const IDEMPOTENCY_KEY_HEADER = "idempotency-key";
 
 const FAILURE_STATUS: Record<GrantFailure, number> = {
   not_found: 404,
@@ -49,7 +52,9 @@ const FAILURE_MESSAGE: Record<GrantFailure, string> = {
  * - `GET /products/projects?organizationId=` projects the member can connect
  * - `POST /products/grants` `{ organizationId, projectId, columnId }`
  * - `DELETE /products/grants/:grantId`
- * - `POST /products/grants/:grantId/tasks` `{ title, description }`
+ * - `POST /products/grants/:grantId/tasks` `{ title, description }`, with an
+ *   optional `Idempotency-Key` (8 to 128 of `A-Za-z0-9_-`): a key already used
+ *   under the grant answers with the task filed then (200, same shape)
  * - `POST /products/tasks/:taskId/comments` `{ body }`
  */
 export const createProductRoutes = ({
@@ -161,11 +166,18 @@ export const createProductRoutes = ({
         if ("error" in product) return product;
         if (!isUuid(params.grantId)) return refuse("not_found", set);
 
+        const idempotencyKey = headers[IDEMPOTENCY_KEY_HEADER];
+        if (idempotencyKey !== undefined && !isIdempotencyKey(idempotencyKey)) {
+          set.status = 400;
+          return { error: "Invalid idempotency key" };
+        }
+
         const result = await service.createTaskForProduct({
           product,
           grantId: params.grantId,
           title: body.title,
           description: body.description ?? "",
+          idempotencyKey,
         });
         if (!result.ok) return refuse(result.error, set);
         return { task: result.value };
