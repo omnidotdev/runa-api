@@ -37,6 +37,16 @@ interface ModerationResult {
  */
 export const MODERATION_BLOCK_SCORE = 0.9;
 
+/**
+ * Extension code carried on a moderation rejection, shared across Omni, so the
+ * client can show the refusal message instead of a generic retry
+ */
+export const CONTENT_REFUSED_CODE = "CONTENT_REFUSED";
+
+/** Shown when moderation refuses text; never names the reason */
+export const CONTENT_REFUSED_MESSAGE =
+  "This doesn't meet our content guidelines. Edit it and try again.";
+
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
