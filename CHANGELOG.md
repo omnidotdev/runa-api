@@ -1,5 +1,33 @@
 # @omnidotdev/runa-api
 
+## 0.3.0
+
+### Minor Changes
+
+- [#115](https://github.com/omnidotdev/runa-api/pull/115) [`c039f6b`](https://github.com/omnidotdev/runa-api/commit/c039f6ba07fe9c24746a16f7000ff5a944df9e68) Thanks [@coopbri](https://github.com/coopbri)! - Projects can now be connected to a first-party Omni product, starting with Halcyon (coming soon), which files tasks for fixes that need a person and comments on them. Project admins can disconnect a product, and deleting a workspace removes its connections.
+
+### Patch Changes
+
+- [#110](https://github.com/omnidotdev/runa-api/pull/110) [`d6e35c2`](https://github.com/omnidotdev/runa-api/commit/d6e35c2ef199eadbcccea6b8b516e36f911c5d87) Thanks [@coopbri](https://github.com/coopbri)! - The authorization tuple export now requires the service key, like the drift and reconcile routes, so it no longer lists which projects belong to which workspaces to anyone who asks
+
+- [#108](https://github.com/omnidotdev/runa-api/pull/108) [`505ae10`](https://github.com/omnidotdev/runa-api/commit/505ae1048f5a47d39e84cc80a94ec2e86e8e7b10) Thanks [@coopbri](https://github.com/coopbri)! - Only a comment's author can edit or delete it, and only the person who reacted can change or remove a reaction. Workspace admins and owners can still edit or delete anyone's comments and reactions. Before, any member of a project could edit or delete other members' comments and reactions
+
+- [#107](https://github.com/omnidotdev/runa-api/pull/107) [`41ea33d`](https://github.com/omnidotdev/runa-api/commit/41ea33d07aa94445b7ef92999659b6272a5dbb5c) Thanks [@coopbri](https://github.com/coopbri)! - Check what a new row points at: a task must go in a column of its own project, a new project must use one of its workspace's status columns, a task label must come from the task's project or workspace, a preference must name a project you can see, a comment attachment must belong to the same task, and an assignee must be a member of the task's workspace. Tasks, comments, and reactions are always created as the caller (a task or comment with no author is credited to you), and updates can no longer change a row's id, author, owner, or sign-in link
+
+- [#112](https://github.com/omnidotdev/runa-api/pull/112) [`57d08a7`](https://github.com/omnidotdev/runa-api/commit/57d08a7e6bc2a2b5ce146a2344c3fdcc90c0b394) Thanks [@coopbri](https://github.com/coopbri)! - Security: dependency update. The GraphQL server now runs GraphQL Yoga 5, the version the API is built and tested against, instead of an older copy with an unpatched dependency advisory. Errors for malformed or invalid GraphQL requests now include an error code (`extensions.code`)
+
+- [#117](https://github.com/omnidotdev/runa-api/pull/117) [`7d03139`](https://github.com/omnidotdev/runa-api/commit/7d031391c27ecc91f13050d124cfe8bffe4f37e2) Thanks [@coopbri](https://github.com/coopbri)! - Refused text now uses the same message as the rest of Omni.
+
+- [#116](https://github.com/omnidotdev/runa-api/pull/116) [`dcaf40f`](https://github.com/omnidotdev/runa-api/commit/dcaf40fd50d7070bfde3d00a7fbf711725663de4) Thanks [@coopbri](https://github.com/coopbri)! - A connected product that retries filing a task no longer creates a duplicate task in your project.
+
+- [#111](https://github.com/omnidotdev/runa-api/pull/111) [`a4f5978`](https://github.com/omnidotdev/runa-api/commit/a4f5978cbaad47bf9b96e73c0ce22d5f68f26cd1) Thanks [@coopbri](https://github.com/coopbri)! - Content moderation sends `SAY_LESS_API_KEY` to Say Less in the `x-api-key` header, so moderation keeps working once Say Less requires API keys. A warning is logged on boot when `SAY_LESS_URL` is set without a key
+
+- [#114](https://github.com/omnidotdev/runa-api/pull/114) [`f646493`](https://github.com/omnidotdev/runa-api/commit/f646493e0093446e280601130118e9f62de41146) Thanks [@coopbri](https://github.com/coopbri)! - Webhook endpoints that redirect are no longer followed, so register the final URL. Link previews and webhooks now connect only to the address that passed the safety check, and an oversized favicon is skipped instead of shown cut off.
+
+- [#109](https://github.com/omnidotdev/runa-api/pull/109) [`f0dfb1f`](https://github.com/omnidotdev/runa-api/commit/f0dfb1f6ecde2705eefdeb4597ba059af8362802) Thanks [@coopbri](https://github.com/coopbri)! - Workspace members can now create tasks, and edit, move, and delete the tasks they wrote, including adding or removing labels and attaching or removing files. Before, only workspace admins and owners could create or change any task, so members could only read the board. Members still cannot change other people's tasks, or the labels on them; workspace admins and owners can change any task. A member can also attach a file to a comment they wrote and remove a file they uploaded
+
+- [#105](https://github.com/omnidotdev/runa-api/pull/105) [`1cac043`](https://github.com/omnidotdev/runa-api/commit/1cac043a0a03aa366aa0d7b1b81703e483597646) Thanks [@coopbri](https://github.com/coopbri)! - Keep every write inside its own workspace: projects, columns, links, comments, reactions, labels, and status columns can no longer be moved to another workspace or project, node-id mutations and unused unchecked mutations are removed, and settings changes require an admin. API tokens act only in their own workspace and stop working when their creator leaves it or it is deleted. In production, a missing authorization service now denies every check, and the reconciler removes project grants that name the wrong workspace
+
 ## 0.2.0
 
 ### Minor Changes
