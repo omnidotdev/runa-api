@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { Elysia } from "elysia";
-import { rateLimit } from "elysia-rate-limit";
 
 import { rateLimitKey } from "./clientKey";
+import { createRateLimit } from "./rateLimit";
 
 const request = (headers: Record<string, string> = {}) =>
   new Request("http://localhost/graphql", { headers });
@@ -64,28 +64,25 @@ describe("rateLimitKey", () => {
   });
 });
 
-describe("rate limiter keyed on the client", () => {
-  const app = new Elysia()
-    .use(
-      rateLimit({
-        max: 1,
-        duration: 60_000,
-        generator: (req, srv) => rateLimitKey(req, srv),
-      }),
-    )
-    .get("/", () => "ok");
+describe("createRateLimit", () => {
+  const app = new Elysia().use(createRateLimit()).get("/", () => "ok");
 
   const status = async (headers: Record<string, string>) =>
     (await app.handle(new Request("http://localhost/", { headers }))).status;
 
-  test("limits each client on its own, keyed on the configured entry", async () => {
-    const client = forwardedFor("192.0.2.50");
-    const withLeading = forwardedFor("192.0.2.50", ["198.51.100.9"]);
+  test("gives each client its own budget, keyed on the configured entry", async () => {
+    const client = { "x-forwarded-for": forwardedFor("192.0.2.50") };
 
-    expect(await status({ "x-forwarded-for": client })).toBe(200);
+    let allowed = 0;
+    while ((await status(client)) === 200 && allowed < 1_000) allowed++;
+
+    expect(allowed).toBeGreaterThan(0);
+    expect(allowed).toBeLessThan(1_000);
+
+    // the same client, with other leading entries and headers, is still limited
     expect(
       await status({
-        "x-forwarded-for": withLeading,
+        "x-forwarded-for": forwardedFor("192.0.2.50", ["198.51.100.9"]),
         "x-real-ip": "198.51.100.10",
       }),
     ).toBe(429);
