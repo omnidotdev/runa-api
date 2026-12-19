@@ -101,10 +101,15 @@ const createGatekeeperVerifiers = (
       clientIds,
       mode,
     }),
-    // Only ever given JWTs, so it needs no client ids; enforce is the default
+    // Only ever given JWTs, and always enforced. It names Runa's own clients
+    // and the mode anyway, so an opaque token that ever reached it would be
+    // held to the same clients as `api`, and so it logs no missing-client
+    // error at boot when AUTH_CLIENT_IDS is set
     mcp: createAccessTokenVerifier({
       ...shared,
       audience: [...gatekeeperAudiences, ...gatekeeperMcpAudiences],
+      clientIds,
+      mode: "enforce",
     }),
     mode,
   };

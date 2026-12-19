@@ -27,6 +27,12 @@ const MCP_KEY = "runa-mcp-test-key";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 
+/**
+ * An RS256 key the test key set also serves, so a token signed with it is
+ * refused for its algorithm rather than for an unknown key
+ */
+const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
+
 const encode = (value: unknown) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
 
@@ -74,23 +80,33 @@ const userinfo = (status = 200) => {
   return { calls, fetchFn };
 };
 
-/** Verifiers for a mode, plus the policy warnings they log */
-const setup = (mode: AccessTokenMode, status = 200) => {
+/**
+ * Verifiers for a mode, plus the policy warnings and boot errors they log.
+ * `clientIds` defaults to Runa's own client
+ */
+const setup = (
+  mode: AccessTokenMode,
+  status = 200,
+  clientIds: string = RUNA_CLIENT,
+) => {
   const { calls, fetchFn } = userinfo(status);
   const warnings: string[] = [];
+  const errors: string[] = [];
   const verifiers = createGatekeeperVerifiers({
     authBaseUrl: ISSUER,
-    clientIds: RUNA_CLIENT,
+    clientIds,
     mode,
     queryClient: createAuthQueryClient(),
-    jwks: async () => publicKey,
+    jwks: async ({ alg }: { alg?: string }) =>
+      alg === "RS256" ? rsa.publicKey : publicKey,
     fetch: fetchFn,
     logger: {
       info: () => {},
       warn: (message: string) => warnings.push(message),
+      error: (message: string) => errors.push(message),
     },
   });
-  return { calls, verifiers, warnings };
+  return { calls, errors, verifiers, warnings };
 };
 
 const request = (mcpKey?: string) =>
@@ -183,6 +199,44 @@ describe("GraphQL", () => {
         expect(claims.sub).toBe("user-1");
         expect(warnings).toEqual([]);
       });
+
+      it("accepts an opaque token from Runa's own client sent with runa-mcp's service key", async () => {
+        const { verifiers, warnings } = setup(mode);
+
+        const claims = await verifyGraphqlAccessToken(
+          OWN_OPAQUE,
+          request(MCP_KEY),
+          verifiers,
+        );
+
+        expect(claims.sub).toBe("user-1");
+        expect(warnings).toEqual([]);
+      });
+
+      it("logs no missing client ids error at boot when AUTH_CLIENT_IDS is set", () => {
+        expect(setup(mode).errors).toEqual([]);
+      });
+
+      it("refuses a JWT signed with an algorithm other than EdDSA, with or without runa-mcp's service key", async () => {
+        const { verifiers } = setup(mode);
+        const input = `${encode({ alg: "RS256", kid: "rsa" })}.${encode({
+          iss: ISSUER,
+          sub: "user-1",
+          aud: [API, USERINFO],
+          azp: "some-client",
+          scope: "openid email",
+          exp: Math.floor(Date.now() / 1000) + 300,
+        })}`;
+        const rs256 = `${input}.${sign("sha256", Buffer.from(input), rsa.privateKey).toString("base64url")}`;
+
+        for (const key of [undefined, MCP_KEY]) {
+          expect(
+            await refusal(
+              verifyGraphqlAccessToken(rs256, request(key), verifiers),
+            ),
+          ).toBe(ACCESS_TOKEN_ERROR.invalidToken);
+        }
+      });
     });
   }
 
@@ -252,6 +306,36 @@ describe("GraphQL", () => {
         verifyGraphqlAccessToken(FOREIGN_OPAQUE, request(), verifiers),
       ),
     ).toBe(ACCESS_TOKEN_ERROR.invalidClient);
+  });
+
+  it("enforce mode: refuses every opaque token when AUTH_CLIENT_IDS is unset, and says so at boot", async () => {
+    const { calls, errors, verifiers } = setup("enforce", 200, "");
+
+    for (const key of [undefined, MCP_KEY]) {
+      expect(
+        await refusal(
+          verifyGraphqlAccessToken(OWN_OPAQUE, request(key), verifiers),
+        ),
+      ).toBe(ACCESS_TOKEN_ERROR.invalidClient);
+    }
+    expect(calls).toEqual([]);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((line) => line.includes("AUTH_CLIENT_IDS"))).toBe(true);
+  });
+
+  it("log mode: accepts an opaque token from any client when AUTH_CLIENT_IDS is unset and logs it", async () => {
+    const { verifiers, warnings } = setup("log", 200, "");
+
+    const claims = await verifyGraphqlAccessToken(
+      FOREIGN_OPAQUE,
+      request(),
+      verifiers,
+    );
+
+    expect(claims.sub).toBe("user-1");
+    expect(warnings).toContain(
+      `[auth] ${ACCESS_TOKEN_ERROR.invalidClient} (log mode, accepted): aud=- azp=another-client`,
+    );
   });
 
   it("reports a userinfo outage as unavailable, never as claims", async () => {
