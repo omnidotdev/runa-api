@@ -118,7 +118,7 @@ const parseAudiences = (value: string): string[] =>
  * Omni API or MCP server
  */
 export const gatekeeperAudiences = parseAudiences(
-  GATEKEEPER_AUDIENCE ?? "https://api.runa.omni.dev",
+  GATEKEEPER_AUDIENCE?.trim() || "https://api.runa.omni.dev",
 );
 
 /**
@@ -127,7 +127,7 @@ export const gatekeeperAudiences = parseAudiences(
  * such a request accepts these audiences
  */
 export const gatekeeperMcpAudiences = parseAudiences(
-  GATEKEEPER_MCP_AUDIENCE ?? "https://mcp.runa.omni.dev",
+  GATEKEEPER_MCP_AUDIENCE?.trim() || "https://mcp.runa.omni.dev",
 );
 
 /**
@@ -135,8 +135,15 @@ export const gatekeeperMcpAudiences = parseAudiences(
  * still accepted the way it was before the audience check and logged (`log`,
  * the default; `warn` is the older spelling)
  */
-export const enforceGatekeeperAudience =
-  GATEKEEPER_AUDIENCE_MODE?.trim() === "enforce";
+const audienceMode = GATEKEEPER_AUDIENCE_MODE?.trim().toLowerCase() || "log";
+
+export const enforceGatekeeperAudience = audienceMode === "enforce";
+
+if (!["log", "warn", "enforce"].includes(audienceMode)) {
+  console.warn(
+    `GATEKEEPER_AUDIENCE_MODE "${GATEKEEPER_AUDIENCE_MODE}" not recognized, using log`,
+  );
+}
 
 /**
  * Shared key the hosted Runa MCP server sends as `x-runa-mcp-key` when it
