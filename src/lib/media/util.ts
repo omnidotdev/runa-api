@@ -2,11 +2,14 @@
  * Shared helpers for the attachment routes.
  */
 
-import { AUTH_BASE_URL, PUBLIC_API_URL } from "lib/config/env.config";
+import { getRunaTokenVerifier } from "lib/auth/accessToken";
+import { PUBLIC_API_URL } from "lib/config/env.config";
 
 /**
- * Resolve the caller's subject (IDP id) and token from a bearer token via the
- * userinfo endpoint. Returns nulls when the token is missing or invalid.
+ * Resolve the caller's subject (IDP id) and token from a bearer token. An
+ * opaque token is checked by userinfo; a JWT must also name this API's
+ * audience (never the MCP server's). Returns a null subject when the token is
+ * missing, refused, or cannot be checked
  */
 export const resolveSubject = async (
   authorization: string | null,
@@ -14,16 +17,13 @@ export const resolveSubject = async (
   const token = authorization?.startsWith("Bearer ")
     ? authorization.slice(7)
     : null;
-  if (!token || !AUTH_BASE_URL) return { sub: null, token };
+  if (!token) return { sub: null, token };
 
   try {
-    const response = await fetch(`${AUTH_BASE_URL}/oauth2/userinfo`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const claims = await getRunaTokenVerifier().verify(token, {
+      surface: "media",
     });
-    if (!response.ok) return { sub: null, token };
-
-    const claims = (await response.json()) as { sub?: string };
-    return { sub: claims.sub ?? null, token };
+    return { sub: claims.sub, token };
   } catch {
     return { sub: null, token };
   }

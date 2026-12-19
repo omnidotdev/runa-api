@@ -9,9 +9,13 @@ export const {
   DATABASE_URL,
   AUTH_SECRET,
   AUTH_BASE_URL,
-  // Accepted `aud` values for Gatekeeper JWT access tokens (comma-separated)
+  // This API's own `aud` for Gatekeeper JWT access tokens (comma-separated)
   GATEKEEPER_AUDIENCE,
-  // `enforce` (default) rejects a JWT minted for another audience; `warn` logs
+  // `aud` of the hosted Runa MCP server's tokens (comma-separated), accepted
+  // only on GraphQL requests runa-mcp signs with RUNA_MCP_SERVICE_KEY
+  GATEKEEPER_MCP_AUDIENCE,
+  // `log` (default) accepts a JWT this API would newly refuse for its audience
+  // and logs it; `enforce` refuses it
   GATEKEEPER_AUDIENCE_MODE,
   GRAPHQL_MAX_COMPLEXITY_COST,
   CORS_ALLOWED_ORIGINS,
@@ -100,21 +104,47 @@ export const protectRoutes = isProdEnv || PROTECT_ROUTES === "true";
  */
 export const acceptApiTokens = ACCEPT_API_TOKENS === "true";
 
-/**
- * Audiences a Gatekeeper JWT access token may carry to be accepted. Runa's own
- * web sessions use opaque tokens and are unaffected; JWTs reach this API from
- * the Runa MCP server after a browser sign-in (aud https://mcp.runa.omni.dev),
- * and a JWT minted for another Omni service is refused
- */
-export const gatekeeperAudiences = (
-  GATEKEEPER_AUDIENCE ?? "https://mcp.runa.omni.dev"
-)
-  .split(",")
-  .map((audience) => audience.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+/** Split a comma-separated audience list, without trailing slashes */
+const parseAudiences = (value: string): string[] =>
+  value
+    .split(",")
+    .map((audience) => audience.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
 
-/** Whether an audience mismatch rejects the token (`enforce`) or only logs */
-export const enforceGatekeeperAudience = GATEKEEPER_AUDIENCE_MODE !== "warn";
+/**
+ * Audiences a Gatekeeper JWT access token must carry to be accepted on the
+ * GraphQL API and the media routes. Runa's web sessions use opaque tokens,
+ * checked by userinfo, so this exists to refuse every JWT minted for another
+ * Omni API or MCP server
+ */
+export const gatekeeperAudiences = parseAudiences(
+  GATEKEEPER_AUDIENCE ?? "https://api.runa.omni.dev",
+);
+
+/**
+ * Audiences of the hosted Runa MCP server's tokens. runa-mcp forwards a
+ * signed-in user's token to the GraphQL API with its service key, and only
+ * such a request accepts these audiences
+ */
+export const gatekeeperMcpAudiences = parseAudiences(
+  GATEKEEPER_MCP_AUDIENCE ?? "https://mcp.runa.omni.dev",
+);
+
+/**
+ * Whether a JWT this API refuses for its audience is refused (`enforce`) or
+ * still accepted the way it was before the audience check and logged (`log`,
+ * the default; `warn` is the older spelling)
+ */
+export const enforceGatekeeperAudience =
+  GATEKEEPER_AUDIENCE_MODE?.trim() === "enforce";
+
+/**
+ * Shared key the hosted Runa MCP server sends as `x-runa-mcp-key` when it
+ * forwards a signed-in user's token. Read on every request; unset or blank
+ * means no request counts as coming from runa-mcp
+ */
+export const runaMcpServiceKey = (): string | undefined =>
+  process.env.RUNA_MCP_SERVICE_KEY;
 
 /** Whether search indexing is enabled */
 export const isSearchEnabled = !!MEILISEARCH_URL && !!MEILISEARCH_MASTER_KEY;
