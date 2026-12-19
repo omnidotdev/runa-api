@@ -2,17 +2,23 @@
  * Shared helpers for the attachment routes.
  */
 
-import { getRunaTokenVerifier } from "lib/auth/accessToken";
+import { getGatekeeperVerifiers } from "lib/auth/verifiers";
 import { PUBLIC_API_URL } from "lib/config/env.config";
+
+import type { GatekeeperVerifiers } from "lib/auth/verifiers";
 
 /**
  * Resolve the caller's subject (IDP id) and token from a bearer token. An
- * opaque token is checked by userinfo; a JWT must also name this API's
- * audience (never the MCP server's). Returns a null subject when the token is
- * missing, refused, or cannot be checked
+ * opaque token must come from one of Runa's sign-in clients and a JWT must
+ * name this API's audience (never the MCP server's); in log mode a token
+ * refused only by those rules is still accepted and logged. Returns a null
+ * subject when the token is missing, refused, or cannot be checked
+ * @param authorization - The request's Authorization header
+ * @param verifiers - The verifiers to use (tests)
  */
 export const resolveSubject = async (
   authorization: string | null,
+  verifiers?: GatekeeperVerifiers,
 ): Promise<{ sub: string | null; token: string | null }> => {
   const token = authorization?.startsWith("Bearer ")
     ? authorization.slice(7)
@@ -20,9 +26,9 @@ export const resolveSubject = async (
   if (!token) return { sub: null, token };
 
   try {
-    const claims = await getRunaTokenVerifier().verify(token, {
-      surface: "media",
-    });
+    const { claims } = await (verifiers ?? getGatekeeperVerifiers()).api.verify(
+      token,
+    );
     return { sub: claims.sub, token };
   } catch {
     return { sub: null, token };

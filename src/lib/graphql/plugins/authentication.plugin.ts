@@ -5,14 +5,15 @@ import {
   createGetOrganizationClaimsFromCache,
   extractBearerToken,
   isIntrospectionQuery,
+  isJwtFormat,
 } from "@omnidotdev/providers/graphql";
 import { eq } from "drizzle-orm";
 
 import {
   authQueryClient,
-  getRunaTokenVerifier,
+  getGatekeeperVerifiers,
   isRunaMcpRequest,
-} from "lib/auth/accessToken";
+} from "lib/auth/verifiers";
 import {
   isDevEnv,
   protectRoutes,
@@ -22,12 +23,49 @@ import { users } from "lib/db/schema";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
 
 import type { ResolveUserFn } from "@envelop/generic-auth";
+import type { UserInfoClaims } from "@omnidotdev/providers";
+import type { GatekeeperVerifiers } from "lib/auth/verifiers";
 import type { InsertUser, SelectUser } from "lib/db/schema";
 import type { GraphQLContext } from "lib/graphql/createGraphqlContext";
 
 /** Extract organization claims from cached userinfo for a given access token */
 export const getOrganizationClaimsFromCache =
   createGetOrganizationClaimsFromCache(authQueryClient);
+
+/**
+ * Check a GraphQL request's Gatekeeper access token and resolve its userinfo
+ * claims. An opaque token must come from one of Runa's sign-in clients and a
+ * JWT must name this API's audience. The hosted Runa MCP server's audience is
+ * accepted only when runa-mcp itself forwards the token with its service key.
+ * In log mode a token refused only by those rules is still accepted and
+ * logged, but a JWT naming neither this API nor the MCP server stays refused,
+ * as it was before the audience check
+ * @param accessToken - The request's bearer token
+ * @param request - The GraphQL request, for the service key header
+ * @param verifiers - The verifiers to use (tests)
+ * @throws {AuthenticationError} When the token is refused or cannot be checked
+ */
+export const verifyGraphqlAccessToken = async (
+  accessToken: string,
+  request: Request,
+  verifiers: GatekeeperVerifiers = getGatekeeperVerifiers(),
+): Promise<UserInfoClaims> => {
+  if (!isJwtFormat(accessToken)) {
+    return (await verifiers.api.verify(accessToken)).claims;
+  }
+
+  if (
+    isRunaMcpRequest(request.headers.get("x-runa-mcp-key"), runaMcpServiceKey())
+  ) {
+    return (await verifiers.mcp.verify(accessToken)).claims;
+  }
+
+  // GraphQL already refused a JWT naming neither audience, so log mode keeps
+  // that floor and waives only the MCP audience sent without the key
+  if (verifiers.mode === "log") await verifiers.mcp.verify(accessToken);
+
+  return (await verifiers.api.verify(accessToken)).claims;
+};
 
 /**
  * Validate user session and resolve user if successful.
@@ -70,20 +108,11 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
       );
     }
 
-    // Validate via the identity provider (Gatekeeper). Runa's web sessions
-    // carry opaque access tokens, checked by userinfo. A JWT must name this
-    // API's audience; the hosted Runa MCP server's audience is accepted only
-    // when runa-mcp itself forwards the token with its service key. Userinfo
-    // claims are revalidated every 30 seconds, so a revoked token stops
-    // resolving quickly, and a short identity provider outage serves a
-    // token's last verified claims
-    const claims = await getRunaTokenVerifier().verify(accessToken, {
-      surface: "graphql",
-      viaMcp: isRunaMcpRequest(
-        ctx.request.headers.get("x-runa-mcp-key"),
-        runaMcpServiceKey(),
-      ),
-    });
+    // Validate via the identity provider (Gatekeeper). Userinfo claims are
+    // revalidated every 30 seconds, so a revoked token stops resolving
+    // quickly, and a short identity provider outage serves a token's last
+    // verified claims
+    const claims = await verifyGraphqlAccessToken(accessToken, ctx.request);
 
     if (!claims.email)
       throw new AuthenticationError(

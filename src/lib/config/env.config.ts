@@ -14,9 +14,12 @@ export const {
   // `aud` of the hosted Runa MCP server's tokens (comma-separated), accepted
   // only on GraphQL requests runa-mcp signs with RUNA_MCP_SERVICE_KEY
   GATEKEEPER_MCP_AUDIENCE,
-  // `log` (default) accepts a JWT this API would newly refuse for its audience
-  // and logs it; `enforce` refuses it
+  // `log` (default) accepts a token this API would newly refuse for its
+  // audience or client and logs it; `enforce` refuses it
   GATEKEEPER_AUDIENCE_MODE,
+  // Runa's own sign-in client ids (comma-separated): an opaque access token
+  // must come from one of them
+  AUTH_CLIENT_IDS,
   GRAPHQL_MAX_COMPLEXITY_COST,
   CORS_ALLOWED_ORIGINS,
   PROTECT_ROUTES,
@@ -129,21 +132,6 @@ export const gatekeeperAudiences = parseAudiences(
 export const gatekeeperMcpAudiences = parseAudiences(
   GATEKEEPER_MCP_AUDIENCE?.trim() || "https://mcp.runa.omni.dev",
 );
-
-/**
- * Whether a JWT this API refuses for its audience is refused (`enforce`) or
- * still accepted the way it was before the audience check and logged (`log`,
- * the default; `warn` is the older spelling)
- */
-const audienceMode = GATEKEEPER_AUDIENCE_MODE?.trim().toLowerCase() || "log";
-
-export const enforceGatekeeperAudience = audienceMode === "enforce";
-
-if (!["log", "warn", "enforce"].includes(audienceMode)) {
-  console.warn(
-    `GATEKEEPER_AUDIENCE_MODE "${GATEKEEPER_AUDIENCE_MODE}" not recognized, using log`,
-  );
-}
 
 /**
  * Shared key the hosted Runa MCP server sends as `x-runa-mcp-key` when it
