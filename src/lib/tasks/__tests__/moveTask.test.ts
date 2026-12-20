@@ -7,8 +7,8 @@ import { moveTask } from "../moveTask";
 
 /**
  * Integration test for moveTask against a real Postgres (DATABASE_URL). Verifies
- * number reassignment, target-column placement, project-scoped label cleanup, and
- * cross-workspace rejection
+ * number reassignment, target-column placement, project-scoped label cleanup,
+ * cross-workspace rejection, and refusal once the task has left the checked project
  */
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -109,6 +109,7 @@ describe.skipIf(!DATABASE_URL)("moveTask", () => {
   it("moves the task, reassigns its number, and cleans up project-scoped labels", async () => {
     const result = await moveTask(pool, {
       taskId: ids.task,
+      expectedSourceProjectId: ids.projA,
       targetProjectId: ids.projB,
       targetColumnId: ids.colB,
     });
@@ -142,9 +143,31 @@ describe.skipIf(!DATABASE_URL)("moveTask", () => {
     await expect(
       moveTask(pool, {
         taskId: ids.task,
+        expectedSourceProjectId: ids.projB,
         targetProjectId: ids.projOther,
         targetColumnId: ids.colOther,
       }),
     ).rejects.toThrow("different workspace");
+  });
+
+  it("refuses a move when the task has left the project the caller checked", async () => {
+    // the task is in project B after the first test; a caller authorized
+    // against project A must not move it out of B
+    await expect(
+      moveTask(pool, {
+        taskId: ids.task,
+        expectedSourceProjectId: ids.projA,
+        targetProjectId: ids.projA,
+        targetColumnId: ids.colA,
+      }),
+    ).rejects.toThrow("moved by someone else");
+
+    const taskRow = (
+      await pool.query(`SELECT project_id, number FROM task WHERE id = $1`, [
+        ids.task,
+      ])
+    ).rows[0];
+    expect(taskRow.project_id).toBe(ids.projB);
+    expect(Number(taskRow.number)).toBe(1);
   });
 });

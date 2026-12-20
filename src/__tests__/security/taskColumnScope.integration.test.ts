@@ -1,6 +1,7 @@
 /**
  * A task's column always belongs to the task's project, whichever mutation
- * moves it, and nothing reads a column through a task. Run end to end through
+ * moves it (only moveTask changes the project), and nothing reads a column
+ * through a task. Run end to end through
  * the executable schema against a real Postgres (requires DATABASE_URL), with
  * the caller a member of every project
  */
@@ -179,12 +180,29 @@ describe("aggregates stay scoped for an anonymous caller", () => {
 });
 
 describe("a task's column stays inside the task's project", () => {
-  test("updateTask refuses a project change that names no column", async () => {
+  test("updateTask refuses a project change, with or without a column", async () => {
+    const taskId = await createPrivateTask();
+
+    for (const patch of [
+      { projectId: publicProjectId },
+      { projectId: publicProjectId, columnId: publicColumnId },
+    ]) {
+      const result = await run(UPDATE_TASK, { rowId: taskId, patch }, author);
+
+      expect(result.errors ?? []).not.toHaveLength(0);
+    }
+    expect(await placement(taskId)).toEqual({
+      projectId: privateProjectId,
+      columnProjectId: privateProjectId,
+    });
+  });
+
+  test("updateTask refuses a column of another project", async () => {
     const taskId = await createPrivateTask();
 
     const result = await run(
       UPDATE_TASK,
-      { rowId: taskId, patch: { projectId: publicProjectId } },
+      { rowId: taskId, patch: { columnId: publicColumnId } },
       author,
     );
 
@@ -192,41 +210,6 @@ describe("a task's column stays inside the task's project", () => {
     expect(await placement(taskId)).toEqual({
       projectId: privateProjectId,
       columnProjectId: privateProjectId,
-    });
-  });
-
-  test("updateTask refuses a project change into a column of another project", async () => {
-    const taskId = await createPrivateTask();
-
-    const result = await run(
-      UPDATE_TASK,
-      {
-        rowId: taskId,
-        patch: { projectId: publicProjectId, columnId: privateColumnId },
-      },
-      author,
-    );
-
-    expect(result.errors ?? []).not.toHaveLength(0);
-    expect((await placement(taskId)).projectId).toBe(privateProjectId);
-  });
-
-  test("updateTask moves a task with a column of the target project", async () => {
-    const taskId = await createPrivateTask();
-
-    const result = await run(
-      UPDATE_TASK,
-      {
-        rowId: taskId,
-        patch: { projectId: publicProjectId, columnId: publicColumnId },
-      },
-      author,
-    );
-
-    expect(result.errors).toBeUndefined();
-    expect(await placement(taskId)).toEqual({
-      projectId: publicProjectId,
-      columnProjectId: publicProjectId,
     });
   });
 

@@ -3,9 +3,7 @@ import { constant, context, lambda, sideEffect } from "postgraphile/grafast";
 import { wrapPlans } from "postgraphile/utils";
 
 import { checkPermission } from "lib/authz";
-import { pgPool } from "lib/db/db";
 import { isWithinLimit } from "lib/entitlements";
-import { moveTask } from "lib/tasks/moveTask";
 import { FEATURE_KEYS, billingBypassOrgIds } from "./constants";
 
 import type { PgInsertSingleStep } from "@dataplan/pg";
@@ -21,13 +19,10 @@ import type { MutationScope } from "./types";
  *   column must belong to the task's project, and the author is the caller
  *   (stamped when the input names none)
  * - Update: Member permission on project required, and the caller is the
- *   author or an editor of the project (a workspace admin or owner). A move
- *   to another project needs the same on the target project, which must be
- *   in the same workspace, and must name a column of the target project in
- *   the same patch; any new column must belong to the project the task ends
- *   up in. Such a patch may only move the task (project, column, and
- *   position), and the move runs whole in moveTask's one transaction: a fresh
- *   number in the target project, and no labels of the project the task left
+ *   author or an editor of the project (a workspace admin or owner). A new
+ *   column must belong to the task's project. An update never moves a task to
+ *   another project or renumbers it (`projectId` and `number` are not in
+ *   TaskPatch); the moveTask mutation does both
  * - Delete: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner)
  *
@@ -45,8 +40,6 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
       isWithinLimit,
       FEATURE_KEYS,
       billingBypassOrgIds,
-      moveTask,
-      pgPool,
       propName,
       scope,
     ): PlanWrapperFn =>
@@ -177,96 +170,19 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 throw new Error("Unauthorized");
               }
 
-              // Moving a task to another project (changing projectId) needs the
-              // same right on the TARGET project, and only within the same
-              // workspace (cross-org moves are rejected)
-              const {
-                projectId: targetProjectId,
-                columnId: targetColumnId,
-                columnIndex: targetColumnIndex,
-              } = (patch as {
-                projectId?: string;
-                columnId?: string;
-                columnIndex?: string | null;
-              } | null) ?? {};
-              if (targetProjectId && targetProjectId !== task.projectId) {
-                // The task's column is per project, so a move must name the
-                // target project's column in the same patch; otherwise the
-                // task would keep a column of the project it left
-                if (!targetColumnId) {
-                  throw new Error(
-                    "Moving a task to another project requires a column of that project",
-                  );
-                }
-
-                // The move commits whole in its own transaction and the
-                // update then only writes the same values again, so a patch
-                // that also edits the task (or clears its position) is
-                // refused before anything is written, never left half applied
-                const editsBesideMove = Object.entries(
-                  patch as Record<string, unknown>,
-                ).some(
-                  ([field, value]) =>
-                    value !== undefined &&
-                    (value === null ||
-                      !["projectId", "columnId", "columnIndex"].includes(
-                        field,
-                      )),
-                );
-                if (editsBesideMove) {
-                  throw new Error(
-                    "Move a task to another project on its own, then edit it",
-                  );
-                }
-
-                if (!(await canWriteTaskIn(targetProjectId))) {
-                  throw new Error("Unauthorized");
-                }
-
-                const [sourceProject, targetProject] = await Promise.all([
-                  db.query.projects.findFirst({
-                    where: (table, { eq }) => eq(table.id, task.projectId),
-                    columns: { organizationId: true },
-                  }),
-                  db.query.projects.findFirst({
-                    where: (table, { eq }) => eq(table.id, targetProjectId),
-                    columns: { organizationId: true },
-                  }),
-                ]);
-                if (!targetProject) throw new Error("Project not found");
-                if (
-                  sourceProject?.organizationId !== targetProject.organizationId
-                ) {
-                  throw new Error(
-                    "Cannot move a task to a different workspace",
-                  );
-                }
-              }
-
-              // A task's column must belong to the project the task ends up in
+              // A task never changes project through an update (`projectId`
+              // is not in TaskPatch; moveTask does that), so a new column
+              // must be one of the task's own project
+              const { columnId: targetColumnId } =
+                (patch as { columnId?: string } | null) ?? {};
               if (targetColumnId) {
                 const column = await db.query.columns.findFirst({
                   where: (table, { eq }) => eq(table.id, targetColumnId),
                   columns: { projectId: true },
                 });
-                if (column?.projectId !== (targetProjectId ?? task.projectId)) {
+                if (column?.projectId !== task.projectId) {
                   throw new Error("Column not found");
                 }
-              }
-
-              // A project change is the same move as the moveTask mutation;
-              // the update then writes the values the move already wrote
-              if (
-                targetProjectId &&
-                targetColumnId &&
-                targetProjectId !== task.projectId
-              ) {
-                await moveTask(pgPool, {
-                  taskId: input as string,
-                  targetProjectId,
-                  targetColumnId,
-                  targetColumnIndex: targetColumnIndex ?? undefined,
-                });
               }
             }
           },
@@ -299,8 +215,6 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
       isWithinLimit,
       FEATURE_KEYS,
       billingBypassOrgIds,
-      moveTask,
-      pgPool,
       propName,
       scope,
     ],

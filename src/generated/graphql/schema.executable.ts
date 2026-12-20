@@ -2287,7 +2287,9 @@ const spec_task = {
     number: {
       codec: TYPES.int,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -5922,9 +5924,6 @@ function TaskInput_columnIdApply(obj, val, info) {
 function TaskInput_dueDateApply(obj, val, info) {
   obj.set("due_date", bakedInputRuntime(info.schema, info.field.type, val));
 }
-function TaskInput_numberApply(obj, val, info) {
-  obj.set("number", bakedInputRuntime(info.schema, info.field.type, val));
-}
 function TaskInput_dueHasTimeApply(obj, val, info) {
   obj.set("due_has_time", bakedInputRuntime(info.schema, info.field.type, val));
 }
@@ -8678,40 +8677,11 @@ const planWrapper56 = (plan, _, fieldArgs) => {
         }
       });
       if (!task) throw Error("Task not found");
-      const isAuthor = task.authorId === observer.id,
-        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
-      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
+      const isAuthor = task.authorId === observer.id;
+      if (!(await ((await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache)))))) throw Error("Unauthorized");
       const {
-        projectId: targetProjectId,
-        columnId: targetColumnId,
-        columnIndex: targetColumnIndex
+        columnId: targetColumnId
       } = patch ?? {};
-      if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
-        if (Object.entries(patch).some(([field, value]) => value !== void 0 && (value === null || !["projectId", "columnId", "columnIndex"].includes(field)))) throw Error("Move a task to another project on its own, then edit it");
-        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
-        const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, task.projectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        }), db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetProjectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        })]);
-        if (!targetProject) throw Error("Project not found");
-        if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
-      }
       if (targetColumnId) {
         if ((await db.query.columns.findFirst({
           where(table, {
@@ -8722,14 +8692,8 @@ const planWrapper56 = (plan, _, fieldArgs) => {
           columns: {
             projectId: !0
           }
-        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
+        }))?.projectId !== task.projectId) throw Error("Column not found");
       }
-      if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
-        taskId: input,
-        targetProjectId,
-        targetColumnId,
-        targetColumnIndex: targetColumnIndex ?? void 0
-      });
     }
   });
   return plan();
@@ -10024,40 +9988,11 @@ const planWrapper82 = (plan, _, fieldArgs) => {
         }
       });
       if (!task) throw Error("Task not found");
-      const isAuthor = task.authorId === observer.id,
-        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
-      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
+      const isAuthor = task.authorId === observer.id;
+      if (!(await ((await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache)))))) throw Error("Unauthorized");
       const {
-        projectId: targetProjectId,
-        columnId: targetColumnId,
-        columnIndex: targetColumnIndex
+        columnId: targetColumnId
       } = patch ?? {};
-      if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
-        if (Object.entries(patch).some(([field, value]) => value !== void 0 && (value === null || !["projectId", "columnId", "columnIndex"].includes(field)))) throw Error("Move a task to another project on its own, then edit it");
-        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
-        const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, task.projectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        }), db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetProjectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        })]);
-        if (!targetProject) throw Error("Project not found");
-        if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
-      }
       if (targetColumnId) {
         if ((await db.query.columns.findFirst({
           where(table, {
@@ -10068,14 +10003,8 @@ const planWrapper82 = (plan, _, fieldArgs) => {
           columns: {
             projectId: !0
           }
-        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
+        }))?.projectId !== task.projectId) throw Error("Column not found");
       }
-      if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
-        taskId: input,
-        targetProjectId,
-        targetColumnId,
-        targetColumnIndex: targetColumnIndex ?? void 0
-      });
     }
   });
   return plan();
@@ -10356,6 +10285,7 @@ const Mutation_moveTask_plan = (_$root, fieldArgs) => {
     if (!okSource || !okTarget) throw Error("Unauthorized");
     return moveTask(pgPool, {
       taskId: input.taskId,
+      expectedSourceProjectId: sourceProjectId,
       targetProjectId: input.projectId,
       targetColumnId: input.columnId
     });
@@ -17888,8 +17818,6 @@ input TaskPatch {
   createdAt: Datetime
   updatedAt: Datetime
   columnIndex: String
-  projectId: UUID
-  number: Int
   dueHasTime: Boolean
 }
 
@@ -27301,7 +27229,9 @@ export const inputObjects = {
       description: PostInput_descriptionApply,
       dueDate: TaskInput_dueDateApply,
       dueHasTime: TaskInput_dueHasTimeApply,
-      number: TaskInput_numberApply,
+      number(obj, val, info) {
+        obj.set("number", bakedInputRuntime(info.schema, info.field.type, val));
+      },
       priority: TaskInput_priorityApply,
       projectId: ColumnInput_projectIdApply,
       rowId: ColumnInput_rowIdApply,
@@ -27479,9 +27409,7 @@ export const inputObjects = {
       description: PostInput_descriptionApply,
       dueDate: TaskInput_dueDateApply,
       dueHasTime: TaskInput_dueHasTimeApply,
-      number: TaskInput_numberApply,
       priority: TaskInput_priorityApply,
-      projectId: ColumnInput_projectIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
   },

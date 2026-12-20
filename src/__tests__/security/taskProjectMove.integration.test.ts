@@ -1,8 +1,9 @@
 /**
- * Moving a task to another project does the same thing through updateTask as
- * through moveTask: a fresh number in the target project, and no labels of the
- * project it left. Run end to end through the executable schema against a real
- * Postgres (requires DATABASE_URL), with the caller a member of every project
+ * A task changes project only through moveTask, keeps the number its project
+ * gave it, and is never moved out of a project the caller was not checked
+ * against. Run end to end through the executable schema against a real
+ * Postgres (requires DATABASE_URL), with moveTask wrapped so a second request's
+ * move can land before or after it
  */
 
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -14,29 +15,44 @@ import { parse, validate } from "graphql";
 import type { ExecutionResult } from "graphql";
 
 const members = new Set<string>();
+const forbiddenProjects = new Set<string>();
 const actualAuthz = await import("lib/authz");
 mock.module("lib/authz", () => ({
   ...actualAuthz,
-  checkPermission: async (userId: string) => members.has(userId),
+  checkPermission: async (userId: string, _type: string, id: string) =>
+    members.has(userId) && !forbiddenProjects.has(id),
+}));
+
+// A second request's move, run just before or just after the helper
+const actualMove = await import("lib/tasks/moveTask");
+const realMoveTask = actualMove.moveTask;
+let beforeMove: (() => Promise<void>) | null = null;
+let afterMove: (() => Promise<void>) | null = null;
+mock.module("lib/tasks/moveTask", () => ({
+  moveTask: async (...args: Parameters<typeof realMoveTask>) => {
+    const before = beforeMove;
+    beforeMove = null;
+    if (before) await before();
+    const result = await realMoveTask(...args);
+    const after = afterMove;
+    afterMove = null;
+    if (after) await after();
+    return result;
+  },
 }));
 
 const { schema } = await import("generated/graphql/schema.executable");
-const { dbPool } = await import("lib/db/db");
-const { columns, labels, projectColumns, projects, taskLabels, tasks, users } =
-  await import("lib/db/schema");
+const { dbPool, pgPool } = await import("lib/db/db");
+const { columns, projectColumns, projects, tasks, users } = await import(
+  "lib/db/schema"
+);
 const { default: createGraphqlContext } = await import(
   "lib/graphql/createGraphqlContext"
 );
 
 const ORG = `project-move-${crypto.randomUUID()}`;
-
 let author: typeof users.$inferSelect;
-let sourceProjectId: string;
-let sourceColumnId: string;
-let targetProjectId: string;
-let targetColumnId: string;
-let projectLabelId: string;
-let workspaceLabelId: string;
+const project: Record<string, { id: string; column: string }> = {};
 
 beforeAll(async () => {
   const [user] = await dbPool
@@ -54,8 +70,8 @@ beforeAll(async () => {
     .insert(projectColumns)
     .values({ title: "Planned", organizationId: ORG, index: "a0" })
     .returning();
-  const createProject = async (name: string) => {
-    const [project] = await dbPool
+  for (const name of ["source", "target", "third", "locked"]) {
+    const [row] = await dbPool
       .insert(projects)
       .values({
         name,
@@ -68,27 +84,13 @@ beforeAll(async () => {
       .returning();
     const [column] = await dbPool
       .insert(columns)
-      .values({ title: "Todo", projectId: project!.id, index: "a0" })
+      .values({ title: "Todo", projectId: row!.id, index: "a0" })
       .returning();
-    return [project!.id, column!.id] as const;
-  };
-  [sourceProjectId, sourceColumnId] = await createProject("Source");
-  [targetProjectId, targetColumnId] = await createProject("Target");
-
-  const [projectLabel] = await dbPool
-    .insert(labels)
-    .values({ name: "Source only", color: "red", projectId: sourceProjectId })
-    .returning();
-  projectLabelId = projectLabel!.id;
-  const [workspaceLabel] = await dbPool
-    .insert(labels)
-    .values({ name: `Shared ${ORG}`, color: "blue", organizationId: ORG })
-    .returning();
-  workspaceLabelId = workspaceLabel!.id;
+    project[name] = { id: row!.id, column: column!.id };
+  }
 });
 
 afterAll(async () => {
-  await dbPool.delete(labels).where(inArray(labels.id, [workspaceLabelId]));
   await dbPool.delete(projects).where(inArray(projects.organizationId, [ORG]));
   await dbPool
     .delete(projectColumns)
@@ -96,27 +98,25 @@ afterAll(async () => {
   await dbPool.delete(users).where(inArray(users.id, [author.id]));
 });
 
-/** A task in the given project, labelled with a project and a workspace label */
-const createTask = async (projectId: string, columnId: string) => {
+const insertTask = async (name: string) => {
   const [task] = await dbPool
     .insert(tasks)
     .values({
-      content: "Move me",
-      description: "Move me",
-      projectId,
-      columnId,
+      content: "Task",
+      description: "Task",
+      projectId: project[name]!.id,
+      columnId: project[name]!.column,
       columnIndex: "a0",
       authorId: author.id,
     })
     .returning();
-  if (projectId === sourceProjectId) {
-    await dbPool.insert(taskLabels).values([
-      { taskId: task!.id, labelId: projectLabelId },
-      { taskId: task!.id, labelId: workspaceLabelId },
-    ]);
-  }
   return task!;
 };
+
+const taskRow = async (taskId: string) =>
+  (await dbPool.query.tasks.findFirst({
+    where: (table, { eq }) => eq(table.id, taskId),
+  }))!;
 
 /** Validate then execute, as the server does */
 const run = async (
@@ -149,114 +149,101 @@ const UPDATE_TASK = `mutation ($rowId: UUID!, $patch: TaskPatch!) {
   updateTask(input: { rowId: $rowId, patch: $patch }) { task { rowId } }
 }`;
 
-const paths = {
-  updateTask: (taskId: string) =>
-    run(UPDATE_TASK, {
-      rowId: taskId,
-      patch: { projectId: targetProjectId, columnId: targetColumnId },
-    }),
-  moveTask: (taskId: string) =>
-    run(
-      `mutation ($taskId: UUID!, $projectId: UUID!, $columnId: UUID!) {
-        moveTask(input: { taskId: $taskId, projectId: $projectId, columnId: $columnId }) { taskId }
-      }`,
-      { taskId, projectId: targetProjectId, columnId: targetColumnId },
-    ),
-};
+const MOVE_TASK = `mutation ($taskId: UUID!, $projectId: UUID!, $columnId: UUID!) {
+  moveTask(input: { taskId: $taskId, projectId: $projectId, columnId: $columnId }) { taskId }
+}`;
 
-/** The target project's next task number */
-const nextTargetNumber = async () => {
-  const [project] = await dbPool
-    .select({ nextTaskNumber: projects.nextTaskNumber })
-    .from(projects)
-    .where(inArray(projects.id, [targetProjectId]));
-  return project!.nextTaskNumber;
-};
-
-/** The task's row and the ids of its labels, read from the database */
-const stateOf = async (taskId: string) => {
-  const task = await dbPool.query.tasks.findFirst({
-    where: (table, { eq }) => eq(table.id, taskId),
-  });
-  const links = await dbPool.query.taskLabels.findMany({
-    where: (table, { eq }) => eq(table.taskId, taskId),
-  });
-  return { task: task!, labelIds: links.map((link) => link.labelId).sort() };
-};
-
-describe("a task moved to another project", () => {
-  for (const [path, move] of Object.entries(paths)) {
-    test(`through ${path} takes a fresh number and drops the old project's labels`, async () => {
-      // the target project already has a task, so keeping the old number
-      // would collide with it
-      await createTask(targetProjectId, targetColumnId);
-      const task = await createTask(sourceProjectId, sourceColumnId);
-      const expectedNumber = await nextTargetNumber();
-
-      const result = await move(task.id);
-
-      expect(result.errors).toBeUndefined();
-      const { task: moved, labelIds } = await stateOf(task.id);
-      expect(moved).toMatchObject({
-        projectId: targetProjectId,
-        columnId: targetColumnId,
-        number: expectedNumber,
+describe("updateTask never moves a task to another project", () => {
+  test("a project change is refused, even with a move racing it", async () => {
+    // the third project already has task 1, so a move into it hands out 2
+    await insertTask("third");
+    const task = await insertTask("source");
+    afterMove = async () => {
+      await realMoveTask(pgPool, {
+        taskId: task.id,
+        expectedSourceProjectId: project.target!.id,
+        targetProjectId: project.third!.id,
+        targetColumnId: project.third!.column,
       });
-      expect(labelIds).toEqual([workspaceLabelId]);
-    });
-  }
-
-  test("through updateTask keeps the position the patch names", async () => {
-    const task = await createTask(sourceProjectId, sourceColumnId);
+    };
 
     const result = await run(UPDATE_TASK, {
       rowId: task.id,
       patch: {
-        projectId: targetProjectId,
-        columnId: targetColumnId,
-        columnIndex: "Zz",
+        projectId: project.target!.id,
+        columnId: project.target!.column,
       },
+    });
+    afterMove = null;
+
+    expect(result.errors?.[0]?.message).toContain("projectId");
+    expect(await taskRow(task.id)).toMatchObject({
+      projectId: project.source!.id,
+      number: task.number,
+    });
+    // the target project can still create tasks
+    await insertTask("target");
+    await insertTask("target");
+  });
+});
+
+describe("a task's number is never patched", () => {
+  test("an author cannot take the number the project hands out next", async () => {
+    const task = await insertTask("source");
+    const [row] = await dbPool
+      .select({ next: projects.nextTaskNumber })
+      .from(projects)
+      .where(inArray(projects.id, [project.source!.id]));
+
+    const result = await run(UPDATE_TASK, {
+      rowId: task.id,
+      patch: { number: row!.next },
+    });
+
+    expect(result.errors?.[0]?.message).toContain("number");
+    expect((await taskRow(task.id)).number).toBe(task.number);
+    // the project can still create tasks
+    await insertTask("source");
+  });
+});
+
+describe("moveTask with a move racing it", () => {
+  test("never pulls a task out of a project the caller cannot write", async () => {
+    const task = await insertTask("source");
+    forbiddenProjects.add(project.locked!.id);
+    // after the permission checks, another request moves the task into a
+    // project this caller may not write
+    beforeMove = async () => {
+      await realMoveTask(pgPool, {
+        taskId: task.id,
+        expectedSourceProjectId: project.source!.id,
+        targetProjectId: project.locked!.id,
+        targetColumnId: project.locked!.column,
+      });
+    };
+
+    const result = await run(MOVE_TASK, {
+      taskId: task.id,
+      projectId: project.target!.id,
+      columnId: project.target!.column,
+    });
+    beforeMove = null;
+    forbiddenProjects.clear();
+
+    expect(result.errors ?? []).not.toHaveLength(0);
+    expect((await taskRow(task.id)).projectId).toBe(project.locked!.id);
+  });
+
+  test("moves the task when nothing raced it", async () => {
+    const task = await insertTask("source");
+
+    const result = await run(MOVE_TASK, {
+      taskId: task.id,
+      projectId: project.target!.id,
+      columnId: project.target!.column,
     });
 
     expect(result.errors).toBeUndefined();
-    expect((await stateOf(task.id)).task).toMatchObject({
-      projectId: targetProjectId,
-      columnIndex: "Zz",
-    });
+    expect((await taskRow(task.id)).projectId).toBe(project.target!.id);
   });
-
-  const editsBesideMove = [
-    ["a content edit", { content: "Edited" }],
-    ["a cleared due date", { dueDate: null }],
-    ["a cleared position", { columnIndex: null }],
-  ] as const;
-
-  for (const [name, edit] of editsBesideMove) {
-    test(`through updateTask with ${name} changes nothing`, async () => {
-      await createTask(targetProjectId, targetColumnId);
-      const task = await createTask(sourceProjectId, sourceColumnId);
-      const before = await stateOf(task.id);
-      const numberBefore = await nextTargetNumber();
-
-      const result = await run(UPDATE_TASK, {
-        rowId: task.id,
-        patch: {
-          projectId: targetProjectId,
-          columnId: targetColumnId,
-          ...edit,
-        },
-      });
-
-      expect(result.errors ?? []).not.toHaveLength(0);
-      expect(await stateOf(task.id)).toEqual(before);
-      expect(before.task).toMatchObject({
-        projectId: sourceProjectId,
-        columnId: sourceColumnId,
-      });
-      expect(before.labelIds).toEqual(
-        [projectLabelId, workspaceLabelId].sort(),
-      );
-      expect(await nextTargetNumber()).toBe(numberBefore);
-    });
-  }
 });

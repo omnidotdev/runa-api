@@ -16,10 +16,13 @@ interface PoolLike {
 
 interface MoveTaskArgs {
   taskId: string;
+  /**
+   * The project the caller's permissions were checked against; the move is
+   * refused if the task has left it since
+   */
+  expectedSourceProjectId: string;
   targetProjectId: string;
   targetColumnId: string;
-  /** Position in the target column; appended to the end when omitted */
-  targetColumnIndex?: string;
 }
 
 interface MoveTaskResult {
@@ -39,11 +42,18 @@ interface MoveTaskResult {
  * the target column (fractional index), and drop label links that were project-scoped
  * to the OLD project (workspace/org-scoped label links are kept). Assignees are
  * org-level and unaffected. Only same-workspace moves are allowed; a cross-workspace
- * move throws (task authorization is structural via project to org)
+ * move throws (task authorization is structural via project to org). The task row
+ * is locked for the transaction and must still be in the project the caller was
+ * authorized against, so a concurrent move can never be overtaken
  */
 export const moveTask = async (
   pool: PoolLike,
-  { taskId, targetProjectId, targetColumnId, targetColumnIndex }: MoveTaskArgs,
+  {
+    taskId,
+    expectedSourceProjectId,
+    targetProjectId,
+    targetColumnId,
+  }: MoveTaskArgs,
 ): Promise<MoveTaskResult> => {
   const client = await pool.connect();
   try {
@@ -52,12 +62,16 @@ export const moveTask = async (
     const taskRes = await client.query(
       `SELECT t.project_id, p.organization_id
        FROM task t JOIN project p ON p.id = t.project_id
-       WHERE t.id = $1`,
+       WHERE t.id = $1
+       FOR UPDATE OF t`,
       [taskId],
     );
     const task = taskRes.rows[0];
     if (!task) throw new Error("Task not found");
     const sourceProjectId = task.project_id as string;
+    if (sourceProjectId !== expectedSourceProjectId) {
+      throw new Error("The task was moved by someone else; try again");
+    }
     const sourceOrgId = task.organization_id as string;
 
     const colRes = await client.query(
@@ -83,18 +97,15 @@ export const moveTask = async (
     );
     const newNumber = Number(numRes.rows[0]?.number ?? 1);
 
-    // Place the task where asked, or at the end of the target column
-    let newIndex = targetColumnIndex;
-    if (newIndex === undefined) {
-      const idxRes = await client.query(
-        `SELECT column_index FROM task WHERE column_id = $1
-         ORDER BY column_index DESC LIMIT 1`,
-        [targetColumnId],
-      );
-      const lastIndex =
-        (idxRes.rows[0]?.column_index as string | undefined) ?? null;
-      newIndex = generateKeyBetween(lastIndex, null);
-    }
+    // Append to the end of the target column
+    const idxRes = await client.query(
+      `SELECT column_index FROM task WHERE column_id = $1
+       ORDER BY column_index DESC LIMIT 1`,
+      [targetColumnId],
+    );
+    const lastIndex =
+      (idxRes.rows[0]?.column_index as string | undefined) ?? null;
+    const newIndex = generateKeyBetween(lastIndex, null);
 
     await client.query(
       `UPDATE task SET project_id = $1, column_id = $2, column_index = $3, number = $4
