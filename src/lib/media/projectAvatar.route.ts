@@ -23,7 +23,7 @@ import {
   FEATURE_KEYS,
   billingBypassOrgIds,
 } from "lib/graphql/plugins/authorization/constants";
-import { moderateImage } from "lib/moderation/image";
+import { imageRefusal, moderateImage } from "lib/moderation/image";
 import { storage } from "lib/providers";
 import { makeProjectLqip } from "./lqip";
 import {
@@ -146,10 +146,10 @@ const projectAvatarRoutes = new Elysia({ prefix: "/api/projects" }).post(
 
     // Screen the avatar through See Less before storing. A hard "block" verdict
     // rejects the upload; lesser verdicts pass. Fails open
-    const { verdict } = await moderateImage(buffer, file.type);
-    if (verdict === "block") {
-      set.status = 422;
-      return { error: "Image rejected by content moderation" };
+    const refusal = imageRefusal(await moderateImage(buffer, file.type));
+    if (refusal) {
+      set.status = refusal.status;
+      return { code: refusal.code, error: refusal.error };
     }
 
     const extension = extensionForMimeType(file.type);

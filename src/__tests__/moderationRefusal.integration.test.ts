@@ -1,6 +1,6 @@
 /**
  * Refused text must reach the client as a `CONTENT_REFUSED` error carrying the
- * fleet content-guidelines message, and must write nothing. Run end to end
+ * fleet content check message, and must write nothing. Run end to end
  * through the executable schema the server ships, against a real Postgres
  * (requires DATABASE_URL). Moderation and Warden are stubbed: text containing
  * the flag token is blocked, and every caller holds every project permission

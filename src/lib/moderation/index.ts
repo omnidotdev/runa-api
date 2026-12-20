@@ -13,6 +13,11 @@
  * boolean as a block. `shouldBlock` is the runa policy that decides.
  */
 
+import {
+  CONTENT_REFUSED,
+  contentCheckGraphQLCode,
+  contentCheckMessage,
+} from "@omnidotdev/providers/content-check";
 import { EXPORTABLE } from "graphile-export";
 
 import { SAY_LESS_API_KEY, SAY_LESS_URL } from "lib/config/env.config";
@@ -41,11 +46,15 @@ export const MODERATION_BLOCK_SCORE = 0.9;
  * Extension code carried on a moderation rejection, shared across Omni, so the
  * client can show the refusal message instead of a generic retry
  */
-export const CONTENT_REFUSED_CODE = "CONTENT_REFUSED";
+export const CONTENT_REFUSED_CODE = contentCheckGraphQLCode(CONTENT_REFUSED);
 
-/** Shown when moderation refuses text; never names the reason */
-export const CONTENT_REFUSED_MESSAGE =
-  "This doesn't meet our content guidelines. Edit it and try again.";
+/**
+ * Shown when moderation refuses text: the fleet content check message, which
+ * never names the service, reason, category or score
+ */
+export const CONTENT_REFUSED_MESSAGE = contentCheckMessage(CONTENT_REFUSED, {
+  kind: "text",
+});
 
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value)

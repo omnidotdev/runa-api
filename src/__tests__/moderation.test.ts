@@ -7,6 +7,7 @@ import {
   parseModerationResponse,
   shouldBlock,
 } from "lib/moderation";
+import { imageRefusal } from "lib/moderation/image";
 
 describe("parseModerationResponse", () => {
   it("maps the Say Less result shape (score, categories, matched terms)", () => {
@@ -67,7 +68,34 @@ describe("content refusal", () => {
   it("uses the fleet code and message", () => {
     expect(CONTENT_REFUSED_CODE).toBe("CONTENT_REFUSED");
     expect(CONTENT_REFUSED_MESSAGE).toBe(
-      "This doesn't meet our content guidelines. Edit it and try again.",
+      "This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.",
     );
+  });
+});
+
+describe("imageRefusal", () => {
+  it("refuses a blocked image with the shared code and message", () => {
+    expect(imageRefusal({ verdict: "block" })).toEqual({
+      ok: false,
+      status: 422,
+      code: "content_refused",
+      error:
+        "This image didn't pass Omni's content check. Try a different image. If you think this is a mistake, contact support@omni.dev.",
+    });
+  });
+
+  it("never names a category, score or case id", () => {
+    const refusal = imageRefusal({
+      verdict: "block",
+      categories: [{ category: "nudity", score: 0.99 }],
+      caseId: "case_123",
+    });
+
+    expect(refusal?.error).not.toMatch(/nudity|0\.99|case_123|See Less/);
+  });
+
+  it("allows images that are not blocked", () => {
+    expect(imageRefusal({ verdict: "allow" })).toBeNull();
+    expect(imageRefusal({ verdict: "review" })).toBeNull();
   });
 });

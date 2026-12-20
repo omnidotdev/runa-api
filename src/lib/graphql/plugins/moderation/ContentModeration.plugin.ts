@@ -21,7 +21,7 @@ import type { PlanWrapperFn } from "postgraphile/utils";
  * (explicit wordlist hits always, ML-only flags only at high confidence, so the
  * classifier's noisy mid band does not block benign text). The check runs as a
  * pre-`plan()` side effect so a block aborts the write, surfaced to the client
- * as a `CONTENT_REFUSED` error carrying the fleet content-guidelines message.
+ * as a `CONTENT_REFUSED` error carrying the fleet content check message.
  *
  * `inputField` is the wrapper field that holds the row on this specific
  * mutation: create mutations nest it under `input.<entity>` (e.g. `task` ->
