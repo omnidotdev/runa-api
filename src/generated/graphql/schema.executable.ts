@@ -6496,7 +6496,7 @@ const planWrapper7 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -6818,7 +6818,7 @@ const planWrapper14 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -7061,7 +7061,7 @@ const planWrapper19 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -7435,7 +7435,7 @@ const planWrapper28 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -7834,7 +7834,7 @@ const planWrapper37 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -8169,7 +8169,7 @@ const planWrapper44 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -8408,7 +8408,7 @@ const planWrapper49 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
@@ -8746,7 +8746,7 @@ const planWrapper57 = (plan, _, fieldArgs) => {
       const value = row[field];
       if (typeof value !== "string" || !value) continue;
       const result = await moderateText(value);
-      if (shouldBlock(result)) throw new GraphQLError("This doesn't meet our content guidelines. Edit it and try again.", {
+      if (shouldBlock(result)) throw new GraphQLError("This text didn't pass Omni's content check. Try different wording. If you think this is a mistake, contact support@omni.dev.", {
         extensions: {
           code: "CONTENT_REFUSED"
         }
