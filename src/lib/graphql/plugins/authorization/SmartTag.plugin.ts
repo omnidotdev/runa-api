@@ -179,10 +179,10 @@ const SmartTagPlugin = jsonPgSmartTags({
           },
         },
         attribute: {
-          // Assigned from the project's counter on insert and by moveTask; a
-          // writable one let a task take a number the counter hands out
-          // next, blocking every new task in the project
-          number: { tags: { behavior: "-attribute:update" } },
+          // Assigned from the project's counter on insert and by moveTask. A
+          // number given on create or update could take one the counter hands
+          // out next, after which no new task could be created in the project
+          number: { tags: { behavior: "-attribute:insert -attribute:update" } },
         },
       },
       // Workspace project labels have no authorization plugin and no client

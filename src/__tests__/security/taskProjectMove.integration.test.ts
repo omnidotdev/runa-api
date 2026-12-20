@@ -16,11 +16,17 @@ import type { ExecutionResult } from "graphql";
 
 const members = new Set<string>();
 const forbiddenProjects = new Set<string>();
+// A second request's work, run while this request's permission check is out
+let duringCheck: (() => Promise<void>) | null = null;
 const actualAuthz = await import("lib/authz");
 mock.module("lib/authz", () => ({
   ...actualAuthz,
-  checkPermission: async (userId: string, _type: string, id: string) =>
-    members.has(userId) && !forbiddenProjects.has(id),
+  checkPermission: async (userId: string, _type: string, id: string) => {
+    const hook = duringCheck;
+    duringCheck = null;
+    if (hook) await hook();
+    return members.has(userId) && !forbiddenProjects.has(id);
+  },
 }));
 
 // A second request's move, run just before or just after the helper
@@ -187,7 +193,35 @@ describe("updateTask never moves a task to another project", () => {
   });
 });
 
-describe("a task's number is never patched", () => {
+const CREATE_TASK = `mutation ($task: TaskInput!) {
+  createTask(input: { task: $task }) { task { rowId } }
+}`;
+
+describe("a task's number is never chosen by the caller", () => {
+  test("createTask refuses a number", async () => {
+    await insertTask("source");
+    const [row] = await dbPool
+      .select({ next: projects.nextTaskNumber })
+      .from(projects)
+      .where(inArray(projects.id, [project.source!.id]));
+
+    const result = await run(CREATE_TASK, {
+      task: {
+        content: "Task",
+        description: "Task",
+        projectId: project.source!.id,
+        columnId: project.source!.column,
+        columnIndex: "b0",
+        number: row!.next,
+      },
+    });
+
+    expect(result.errors?.[0]?.message).toContain("number");
+    // the project can still create tasks
+    await insertTask("source");
+    await insertTask("source");
+  });
+
   test("an author cannot take the number the project hands out next", async () => {
     const task = await insertTask("source");
     const [row] = await dbPool
@@ -204,6 +238,48 @@ describe("a task's number is never patched", () => {
     expect((await taskRow(task.id)).number).toBe(task.number);
     // the project can still create tasks
     await insertTask("source");
+  });
+});
+
+describe("updateTask with a move racing it", () => {
+  test("a column change is refused once the task has left the checked project", async () => {
+    const task = await insertTask("source");
+    duringCheck = async () => {
+      await realMoveTask(pgPool, {
+        taskId: task.id,
+        expectedSourceProjectId: project.source!.id,
+        targetProjectId: project.target!.id,
+        targetColumnId: project.target!.column,
+      });
+    };
+
+    const result = await run(UPDATE_TASK, {
+      rowId: task.id,
+      patch: { columnId: project.source!.column },
+    });
+    duringCheck = null;
+
+    expect(result.errors?.[0]?.message).toContain("moved by someone else");
+    expect(await taskRow(task.id)).toMatchObject({
+      projectId: project.target!.id,
+      columnId: project.target!.column,
+    });
+  });
+
+  test("a column change applies when nothing raced it", async () => {
+    const task = await insertTask("source");
+    const [second] = await dbPool
+      .insert(columns)
+      .values({ title: "Done", projectId: project.source!.id, index: "a1" })
+      .returning();
+
+    const result = await run(UPDATE_TASK, {
+      rowId: task.id,
+      patch: { columnId: second!.id },
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect((await taskRow(task.id)).columnId).toBe(second!.id);
   });
 });
 

@@ -6848,7 +6848,6 @@ input TaskInput {
   updatedAt: Datetime
   columnIndex: String!
   projectId: UUID!
-  number: Int
   dueHasTime: Boolean
 }
 
