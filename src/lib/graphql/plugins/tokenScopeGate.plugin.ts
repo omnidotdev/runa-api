@@ -1,8 +1,8 @@
-import { GraphQLError } from "graphql";
+import { GraphQLError, Kind, getOperationAST } from "graphql";
 
 import { operationPermittedByScopes } from "lib/tokens/scopes";
 
-import type { DocumentNode, FieldNode, OperationDefinitionNode } from "graphql";
+import type { DocumentNode } from "graphql";
 import type { Plugin } from "graphql-yoga";
 import type { GraphQLContext } from "lib/graphql/createGraphqlContext";
 
@@ -15,22 +15,26 @@ import type { GraphQLContext } from "lib/graphql/createGraphqlContext";
  * requests carry no principal and are never gated here.
  */
 
-/** The root field names a GraphQL operation selects (the operations invoked). */
+/**
+ * Stands in for a root selection that cannot be checked field by field: an
+ * inline fragment, a fragment spread, or a request whose operation cannot be
+ * picked. No scope maps to it, so it is always refused
+ */
+export const UNCHECKABLE_ROOT = "<fragment>";
+
+/**
+ * The root field names of the operation execution runs (picked by
+ * `operationName` exactly as the executor does)
+ */
 export const operationRootFields = (
   document: DocumentNode,
   operationName?: string | null,
 ): string[] => {
-  const operations = document.definitions.filter(
-    (definition): definition is OperationDefinitionNode =>
-      definition.kind === "OperationDefinition",
+  const operation = getOperationAST(document, operationName ?? undefined);
+  if (!operation) return [UNCHECKABLE_ROOT];
+  return operation.selectionSet.selections.map((selection) =>
+    selection.kind === Kind.FIELD ? selection.name.value : UNCHECKABLE_ROOT,
   );
-  const operation = operationName
-    ? operations.find((candidate) => candidate.name?.value === operationName)
-    : operations[0];
-  if (!operation) return [];
-  return operation.selectionSet.selections
-    .filter((selection): selection is FieldNode => selection.kind === "Field")
-    .map((selection) => selection.name.value);
 };
 
 /**
