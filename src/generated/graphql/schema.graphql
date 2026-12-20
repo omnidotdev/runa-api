@@ -6848,7 +6848,6 @@ input TaskInput {
   updatedAt: Datetime
   columnIndex: String!
   projectId: UUID!
-  number: Int
   dueHasTime: Boolean
 }
 
@@ -7481,8 +7480,6 @@ input TaskPatch {
   createdAt: Datetime
   updatedAt: Datetime
   columnIndex: String
-  projectId: UUID
-  number: Int
   dueHasTime: Boolean
 }
 

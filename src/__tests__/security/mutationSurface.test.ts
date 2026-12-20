@@ -120,8 +120,12 @@ describe("tenant and parent keys are not patchable", () => {
   test("the references the app edits stay patchable", () => {
     // each is checked by its plugin to stay inside the row's own tenant
     expect(patchFields("TaskPatch")).toContain("columnId");
-    expect(patchFields("TaskPatch")).toContain("projectId");
     expect(patchFields("ProjectPatch")).toContain("projectColumnId");
+  });
+
+  test("a task changes project and number only through moveTask", () => {
+    expect(patchFields("TaskPatch")).not.toContain("projectId");
+    expect(patchFields("TaskPatch")).not.toContain("number");
   });
 
   test("a settings patch only changes the view mode", () => {

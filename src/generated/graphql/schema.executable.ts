@@ -2287,7 +2287,9 @@ const spec_task = {
     number: {
       codec: TYPES.int,
       extensions: {
-        __proto__: null,
+        tags: {
+          behavior: "-attribute:insert -attribute:update"
+        },
         canSelect: true,
         canInsert: true,
         canUpdate: true
@@ -5922,9 +5924,6 @@ function TaskInput_columnIdApply(obj, val, info) {
 function TaskInput_dueDateApply(obj, val, info) {
   obj.set("due_date", bakedInputRuntime(info.schema, info.field.type, val));
 }
-function TaskInput_numberApply(obj, val, info) {
-  obj.set("number", bakedInputRuntime(info.schema, info.field.type, val));
-}
 function TaskInput_dueHasTimeApply(obj, val, info) {
   obj.set("due_has_time", bakedInputRuntime(info.schema, info.field.type, val));
 }
@@ -7359,49 +7358,50 @@ const planWrapper27 = (plan, _, fieldArgs) => {
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
-    $accessToken = context().get("accessToken");
-  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
-    if (!observer) throw Error("Unauthorized");
-    if (!accessToken) throw Error("Unauthorized");
-    {
-      const {
-        projectId,
-        columnId,
-        authorId
-      } = input;
-      if (authorId !== void 0 && authorId !== observer.id) throw Error("Unauthorized");
-      if (!(await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
-      const project = await db.query.projects.findFirst({
-        where(table, {
-          eq
-        }) {
-          return eq(table.id, projectId);
-        }
-      });
-      if (!project) throw Error("Project not found");
-      if ((await db.query.columns.findFirst({
-        where(table, {
-          eq
-        }) {
-          return eq(table.id, columnId);
-        },
-        columns: {
-          projectId: !0
-        }
-      }))?.projectId !== projectId) throw Error("Column not found");
-      const totalTasks = await withPgClient(null, async client => {
-        return (await client.query({
-          text: `SELECT count(*)::int as total FROM task
+    $accessToken = context().get("accessToken"),
+    $checkedProjectId = sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
+      if (!observer) throw Error("Unauthorized");
+      if (!accessToken) throw Error("Unauthorized");
+      {
+        const {
+          projectId,
+          columnId,
+          authorId
+        } = input;
+        if (authorId !== void 0 && authorId !== observer.id) throw Error("Unauthorized");
+        if (!(await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache))) throw Error("Unauthorized");
+        const project = await db.query.projects.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, projectId);
+          }
+        });
+        if (!project) throw Error("Project not found");
+        if ((await db.query.columns.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, columnId);
+          },
+          columns: {
+            projectId: !0
+          }
+        }))?.projectId !== projectId) throw Error("Column not found");
+        const totalTasks = await withPgClient(null, async client => {
+          return (await client.query({
+            text: `SELECT count(*)::int as total FROM task
                          INNER JOIN project ON task.project_id = project.id
                          WHERE project.organization_id = $1`,
-          values: [project.organizationId]
-        })).rows[0]?.total ?? 0;
-      });
-      if (!(await isWithinLimit({
-        organizationId: project.organizationId
-      }, FEATURE_KEYS.MAX_TASKS, totalTasks, billingBypassOrgIds))) throw Error("Maximum number of tasks reached");
-    }
-  });
+            values: [project.organizationId]
+          })).rows[0]?.total ?? 0;
+        });
+        if (!(await isWithinLimit({
+          organizationId: project.organizationId
+        }, FEATURE_KEYS.MAX_TASKS, totalTasks, billingBypassOrgIds))) throw Error("Maximum number of tasks reached");
+      }
+      return null;
+    });
   const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
     $result = plan();
   $result.getStepForKey("result").set("author_id", $author);
@@ -8661,70 +8661,58 @@ const planWrapper56 = (plan, _, fieldArgs) => {
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
-    $accessToken = context().get("accessToken");
-  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
-    if (!observer) throw Error("Unauthorized");
-    if (!accessToken) throw Error("Unauthorized");
-    {
-      const task = await db.query.tasks.findFirst({
-        where(table, {
-          eq
-        }) {
-          return eq(table.id, input);
-        },
-        columns: {
-          projectId: !0,
-          authorId: !0
+    $accessToken = context().get("accessToken"),
+    $checkedProjectId = sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
+      if (!observer) throw Error("Unauthorized");
+      if (!accessToken) throw Error("Unauthorized");
+      {
+        const task = await db.query.tasks.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, input);
+          },
+          columns: {
+            projectId: !0,
+            authorId: !0
+          }
+        });
+        if (!task) throw Error("Task not found");
+        const isAuthor = task.authorId === observer.id;
+        if (!(await ((await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache)))))) throw Error("Unauthorized");
+        const {
+          columnId: targetColumnId
+        } = patch ?? {};
+        if (targetColumnId) {
+          if ((await db.query.columns.findFirst({
+            where(table, {
+              eq
+            }) {
+              return eq(table.id, targetColumnId);
+            },
+            columns: {
+              projectId: !0
+            }
+          }))?.projectId !== task.projectId) throw Error("Column not found");
         }
-      });
-      if (!task) throw Error("Task not found");
-      const isAuthor = task.authorId === observer.id,
-        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
-      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
+        return task.projectId;
+      }
+      return null;
+    });
+  {
+    const $result = plan();
+    $result.getStepForKey("result").wrap([$input, $checkedProjectId], [], async (run, pgClient, [taskId, checkedProjectId]) => {
       const {
-        projectId: targetProjectId,
-        columnId: targetColumnId
-      } = patch ?? {};
-      if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
-        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
-        const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, task.projectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        }), db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetProjectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        })]);
-        if (!targetProject) throw Error("Project not found");
-        if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
-      }
-      if (targetColumnId) {
-        if ((await db.query.columns.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetColumnId);
-          },
-          columns: {
-            projectId: !0
-          }
-        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
-      }
-    }
-  });
-  return plan();
+        rows
+      } = await pgClient.query({
+        text: "SELECT project_id FROM task WHERE id = $1 FOR UPDATE",
+        values: [taskId]
+      });
+      if (rows[0] && rows[0].project_id !== checkedProjectId) throw Error("The task was moved by someone else; try again");
+      return run(pgClient);
+    });
+    return $result;
+  }
   const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
     $result = plan();
   $result.getStepForKey("result").set("author_id", $author);
@@ -9999,70 +9987,58 @@ const planWrapper82 = (plan, _, fieldArgs) => {
     $db = context().get("db"),
     $withPgClient = context().get("withPgClient"),
     $authzCache = context().get("authzCache"),
-    $accessToken = context().get("accessToken");
-  sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
-    if (!observer) throw Error("Unauthorized");
-    if (!accessToken) throw Error("Unauthorized");
-    {
-      const task = await db.query.tasks.findFirst({
-        where(table, {
-          eq
-        }) {
-          return eq(table.id, input);
-        },
-        columns: {
-          projectId: !0,
-          authorId: !0
+    $accessToken = context().get("accessToken"),
+    $checkedProjectId = sideEffect([$input, $patch, $observer, $db, $withPgClient, $authzCache, $accessToken], async ([input, patch, observer, db, withPgClient, authzCache, accessToken]) => {
+      if (!observer) throw Error("Unauthorized");
+      if (!accessToken) throw Error("Unauthorized");
+      {
+        const task = await db.query.tasks.findFirst({
+          where(table, {
+            eq
+          }) {
+            return eq(table.id, input);
+          },
+          columns: {
+            projectId: !0,
+            authorId: !0
+          }
+        });
+        if (!task) throw Error("Task not found");
+        const isAuthor = task.authorId === observer.id;
+        if (!(await ((await checkPermission(observer.identityProviderId, "project", task.projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", task.projectId, "editor", accessToken, authzCache)))))) throw Error("Unauthorized");
+        const {
+          columnId: targetColumnId
+        } = patch ?? {};
+        if (targetColumnId) {
+          if ((await db.query.columns.findFirst({
+            where(table, {
+              eq
+            }) {
+              return eq(table.id, targetColumnId);
+            },
+            columns: {
+              projectId: !0
+            }
+          }))?.projectId !== task.projectId) throw Error("Column not found");
         }
-      });
-      if (!task) throw Error("Task not found");
-      const isAuthor = task.authorId === observer.id,
-        canWriteTaskIn = async projectId => (await checkPermission(observer.identityProviderId, "project", projectId, "member", accessToken, authzCache)) && (isAuthor || (await checkPermission(observer.identityProviderId, "project", projectId, "editor", accessToken, authzCache)));
-      if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
+        return task.projectId;
+      }
+      return null;
+    });
+  {
+    const $result = plan();
+    $result.getStepForKey("result").wrap([$input, $checkedProjectId], [], async (run, pgClient, [taskId, checkedProjectId]) => {
       const {
-        projectId: targetProjectId,
-        columnId: targetColumnId
-      } = patch ?? {};
-      if (targetProjectId && targetProjectId !== task.projectId) {
-        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
-        if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
-        const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, task.projectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        }), db.query.projects.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetProjectId);
-          },
-          columns: {
-            organizationId: !0
-          }
-        })]);
-        if (!targetProject) throw Error("Project not found");
-        if (sourceProject?.organizationId !== targetProject.organizationId) throw Error("Cannot move a task to a different workspace");
-      }
-      if (targetColumnId) {
-        if ((await db.query.columns.findFirst({
-          where(table, {
-            eq
-          }) {
-            return eq(table.id, targetColumnId);
-          },
-          columns: {
-            projectId: !0
-          }
-        }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
-      }
-    }
-  });
-  return plan();
+        rows
+      } = await pgClient.query({
+        text: "SELECT project_id FROM task WHERE id = $1 FOR UPDATE",
+        values: [taskId]
+      });
+      if (rows[0] && rows[0].project_id !== checkedProjectId) throw Error("The task was moved by someone else; try again");
+      return run(pgClient);
+    });
+    return $result;
+  }
   const $author = lambda([$input, $observer], ([input, observer]) => input?.authorId === void 0 ? observer?.id ?? null : void 0),
     $result = plan();
   $result.getStepForKey("result").set("author_id", $author);
@@ -10340,6 +10316,7 @@ const Mutation_moveTask_plan = (_$root, fieldArgs) => {
     if (!okSource || !okTarget) throw Error("Unauthorized");
     return moveTask(pgPool, {
       taskId: input.taskId,
+      expectedSourceProjectId: sourceProjectId,
       targetProjectId: input.projectId,
       targetColumnId: input.columnId
     });
@@ -17239,7 +17216,6 @@ input TaskInput {
   updatedAt: Datetime
   columnIndex: String!
   projectId: UUID!
-  number: Int
   dueHasTime: Boolean
 }
 
@@ -17872,8 +17848,6 @@ input TaskPatch {
   createdAt: Datetime
   updatedAt: Datetime
   columnIndex: String
-  projectId: UUID
-  number: Int
   dueHasTime: Boolean
 }
 
@@ -27285,7 +27259,6 @@ export const inputObjects = {
       description: PostInput_descriptionApply,
       dueDate: TaskInput_dueDateApply,
       dueHasTime: TaskInput_dueHasTimeApply,
-      number: TaskInput_numberApply,
       priority: TaskInput_priorityApply,
       projectId: ColumnInput_projectIdApply,
       rowId: ColumnInput_rowIdApply,
@@ -27463,9 +27436,7 @@ export const inputObjects = {
       description: PostInput_descriptionApply,
       dueDate: TaskInput_dueDateApply,
       dueHasTime: TaskInput_dueHasTimeApply,
-      number: TaskInput_numberApply,
       priority: TaskInput_priorityApply,
-      projectId: ColumnInput_projectIdApply,
       updatedAt: AssigneeInput_updatedAtApply
     }
   },

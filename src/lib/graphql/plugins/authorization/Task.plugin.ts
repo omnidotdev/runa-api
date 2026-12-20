@@ -6,7 +6,11 @@ import { checkPermission } from "lib/authz";
 import { isWithinLimit } from "lib/entitlements";
 import { FEATURE_KEYS, billingBypassOrgIds } from "./constants";
 
-import type { PgInsertSingleStep } from "@dataplan/pg";
+import type {
+  PgDeleteSingleStep,
+  PgInsertSingleStep,
+  PgUpdateSingleStep,
+} from "@dataplan/pg";
 import type { InsertTask } from "lib/db/schema";
 import type { ObjectStep } from "postgraphile/grafast";
 import type { PlanWrapperFn } from "postgraphile/utils";
@@ -19,11 +23,10 @@ import type { MutationScope } from "./types";
  *   column must belong to the task's project, and the author is the caller
  *   (stamped when the input names none)
  * - Update: Member permission on project required, and the caller is the
- *   author or an editor of the project (a workspace admin or owner). A move
- *   to another project needs the same on the target project, which must be
- *   in the same workspace, and must name a column of the target project in
- *   the same patch; any new column must belong to the project the task ends
- *   up in
+ *   author or an editor of the project (a workspace admin or owner). A new
+ *   column must belong to the task's project. An update never moves a task to
+ *   another project or renumbers it (`projectId` and `number` are not in
+ *   TaskPatch); the moveTask mutation does both
  * - Delete: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner)
  *
@@ -58,7 +61,9 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
         const $authzCache = context().get("authzCache");
         const $accessToken = context().get("accessToken");
 
-        sideEffect(
+        // Resolves to the task's project as the checks read it (update and
+        // delete), so the write can require the task is still there
+        const $checkedProjectId = sideEffect(
           [
             $input,
             $patch,
@@ -171,61 +176,60 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 throw new Error("Unauthorized");
               }
 
-              // Moving a task to another project (changing projectId) needs the
-              // same right on the TARGET project, and only within the same
-              // workspace (cross-org moves are rejected)
-              const { projectId: targetProjectId, columnId: targetColumnId } =
-                (patch as { projectId?: string; columnId?: string } | null) ??
-                {};
-              if (targetProjectId && targetProjectId !== task.projectId) {
-                // The task's column is per project, so a move must name the
-                // target project's column in the same patch; otherwise the
-                // task would keep a column of the project it left
-                if (!targetColumnId) {
-                  throw new Error(
-                    "Moving a task to another project requires a column of that project",
-                  );
-                }
-
-                if (!(await canWriteTaskIn(targetProjectId))) {
-                  throw new Error("Unauthorized");
-                }
-
-                const [sourceProject, targetProject] = await Promise.all([
-                  db.query.projects.findFirst({
-                    where: (table, { eq }) => eq(table.id, task.projectId),
-                    columns: { organizationId: true },
-                  }),
-                  db.query.projects.findFirst({
-                    where: (table, { eq }) => eq(table.id, targetProjectId),
-                    columns: { organizationId: true },
-                  }),
-                ]);
-                if (!targetProject) throw new Error("Project not found");
-                if (
-                  sourceProject?.organizationId !== targetProject.organizationId
-                ) {
-                  throw new Error(
-                    "Cannot move a task to a different workspace",
-                  );
-                }
-              }
-
-              // A task's column must belong to the project the task ends up in
+              // A task never changes project through an update (`projectId`
+              // is not in TaskPatch; moveTask does that), so a new column
+              // must be one of the task's own project
+              const { columnId: targetColumnId } =
+                (patch as { columnId?: string } | null) ?? {};
               if (targetColumnId) {
                 const column = await db.query.columns.findFirst({
                   where: (table, { eq }) => eq(table.id, targetColumnId),
                   columns: { projectId: true },
                 });
-                if (column?.projectId !== (targetProjectId ?? task.projectId)) {
+                if (column?.projectId !== task.projectId) {
                   throw new Error("Column not found");
                 }
               }
+
+              return task.projectId;
             }
+
+            return null;
           },
         );
 
-        if (scope !== "create") return plan();
+        if (scope !== "create") {
+          // The checks above read the task's project in their own query, and
+          // a moveTask can commit before the write runs. The write locks the
+          // task row inside its own transaction and goes ahead only while the
+          // task is still in the project the checks read, so it never applies
+          // checks made against a project the task has left
+          const $result = plan();
+          const $write = (
+            $result as ObjectStep<{
+              result: PgUpdateSingleStep | PgDeleteSingleStep;
+            }>
+          ).getStepForKey("result");
+          $write.wrap(
+            [$input, $checkedProjectId],
+            [],
+            async (run, pgClient, [taskId, checkedProjectId]) => {
+              const { rows } = await pgClient.query<{ project_id: string }>({
+                text: "SELECT project_id FROM task WHERE id = $1 FOR UPDATE",
+                values: [taskId],
+              });
+              if (rows[0] && rows[0].project_id !== checkedProjectId) {
+                throw new Error(
+                  "The task was moved by someone else; try again",
+                );
+              }
+
+              return run(pgClient);
+            },
+          );
+
+          return $result;
+        }
 
         // Stamp the caller as author when the input names none (a named author
         // was checked above to be the caller and is applied from the input).
