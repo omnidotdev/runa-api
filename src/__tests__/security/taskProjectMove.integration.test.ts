@@ -145,21 +145,16 @@ const run = async (
   })) as ExecutionResult;
 };
 
+const UPDATE_TASK = `mutation ($rowId: UUID!, $patch: TaskPatch!) {
+  updateTask(input: { rowId: $rowId, patch: $patch }) { task { rowId } }
+}`;
+
 const paths = {
   updateTask: (taskId: string) =>
-    run(
-      `mutation ($rowId: UUID!, $patch: TaskPatch!) {
-        updateTask(input: { rowId: $rowId, patch: $patch }) { task { rowId } }
-      }`,
-      {
-        rowId: taskId,
-        patch: {
-          projectId: targetProjectId,
-          columnId: targetColumnId,
-          content: "Moved",
-        },
-      },
-    ),
+    run(UPDATE_TASK, {
+      rowId: taskId,
+      patch: { projectId: targetProjectId, columnId: targetColumnId },
+    }),
   moveTask: (taskId: string) =>
     run(
       `mutation ($taskId: UUID!, $projectId: UUID!, $columnId: UUID!) {
@@ -169,6 +164,26 @@ const paths = {
     ),
 };
 
+/** The target project's next task number */
+const nextTargetNumber = async () => {
+  const [project] = await dbPool
+    .select({ nextTaskNumber: projects.nextTaskNumber })
+    .from(projects)
+    .where(inArray(projects.id, [targetProjectId]));
+  return project!.nextTaskNumber;
+};
+
+/** The task's row and the ids of its labels, read from the database */
+const stateOf = async (taskId: string) => {
+  const task = await dbPool.query.tasks.findFirst({
+    where: (table, { eq }) => eq(table.id, taskId),
+  });
+  const links = await dbPool.query.taskLabels.findMany({
+    where: (table, { eq }) => eq(table.taskId, taskId),
+  });
+  return { task: task!, labelIds: links.map((link) => link.labelId).sort() };
+};
+
 describe("a task moved to another project", () => {
   for (const [path, move] of Object.entries(paths)) {
     test(`through ${path} takes a fresh number and drops the old project's labels`, async () => {
@@ -176,28 +191,72 @@ describe("a task moved to another project", () => {
       // would collide with it
       await createTask(targetProjectId, targetColumnId);
       const task = await createTask(sourceProjectId, sourceColumnId);
-      const [{ nextTaskNumber: expectedNumber }] = await dbPool
-        .select({ nextTaskNumber: projects.nextTaskNumber })
-        .from(projects)
-        .where(inArray(projects.id, [targetProjectId]));
+      const expectedNumber = await nextTargetNumber();
 
       const result = await move(task.id);
 
       expect(result.errors).toBeUndefined();
-      const moved = await dbPool.query.tasks.findFirst({
-        where: (table, { eq }) => eq(table.id, task.id),
-      });
+      const { task: moved, labelIds } = await stateOf(task.id);
       expect(moved).toMatchObject({
         projectId: targetProjectId,
         columnId: targetColumnId,
         number: expectedNumber,
       });
-      if (path === "updateTask") expect(moved?.content).toBe("Moved");
+      expect(labelIds).toEqual([workspaceLabelId]);
+    });
+  }
 
-      const remaining = await dbPool.query.taskLabels.findMany({
-        where: (table, { eq }) => eq(table.taskId, task.id),
+  test("through updateTask keeps the position the patch names", async () => {
+    const task = await createTask(sourceProjectId, sourceColumnId);
+
+    const result = await run(UPDATE_TASK, {
+      rowId: task.id,
+      patch: {
+        projectId: targetProjectId,
+        columnId: targetColumnId,
+        columnIndex: "Zz",
+      },
+    });
+
+    expect(result.errors).toBeUndefined();
+    expect((await stateOf(task.id)).task).toMatchObject({
+      projectId: targetProjectId,
+      columnIndex: "Zz",
+    });
+  });
+
+  const editsBesideMove = [
+    ["a content edit", { content: "Edited" }],
+    ["a cleared due date", { dueDate: null }],
+    ["a cleared position", { columnIndex: null }],
+  ] as const;
+
+  for (const [name, edit] of editsBesideMove) {
+    test(`through updateTask with ${name} changes nothing`, async () => {
+      await createTask(targetProjectId, targetColumnId);
+      const task = await createTask(sourceProjectId, sourceColumnId);
+      const before = await stateOf(task.id);
+      const numberBefore = await nextTargetNumber();
+
+      const result = await run(UPDATE_TASK, {
+        rowId: task.id,
+        patch: {
+          projectId: targetProjectId,
+          columnId: targetColumnId,
+          ...edit,
+        },
       });
-      expect(remaining.map((link) => link.labelId)).toEqual([workspaceLabelId]);
+
+      expect(result.errors ?? []).not.toHaveLength(0);
+      expect(await stateOf(task.id)).toEqual(before);
+      expect(before.task).toMatchObject({
+        projectId: sourceProjectId,
+        columnId: sourceColumnId,
+      });
+      expect(before.labelIds).toEqual(
+        [projectLabelId, workspaceLabelId].sort(),
+      );
+      expect(await nextTargetNumber()).toBe(numberBefore);
     });
   }
 });

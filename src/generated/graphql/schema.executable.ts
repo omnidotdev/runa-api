@@ -180,7 +180,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17393",
+    oid: "17387",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -253,7 +253,7 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "16404",
+    oid: "16399",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -435,7 +435,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "17159",
+    oid: "17153",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -546,7 +546,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17411",
+    oid: "17405",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -653,7 +653,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "16415",
+    oid: "16410",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -736,7 +736,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "16778",
+    oid: "16772",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -839,7 +839,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "16607",
+    oid: "16601",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -968,7 +968,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17329",
+    oid: "17323",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1043,7 +1043,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17242",
+    oid: "17236",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1163,7 +1163,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "17220",
+    oid: "17214",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1254,7 +1254,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "16428",
+    oid: "16423",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1345,7 +1345,7 @@ const productProjectGrantCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17476",
+    oid: "17470",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1419,7 +1419,7 @@ const productTaskRequestCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17506",
+    oid: "17500",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1602,7 +1602,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "16441",
+    oid: "16436",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1695,7 +1695,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "16672",
+    oid: "16666",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1786,7 +1786,7 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "16990",
+    oid: "16984",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1884,7 +1884,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "17072",
+    oid: "17066",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1975,7 +1975,7 @@ const projectMediaCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17451",
+    oid: "17445",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2028,7 +2028,7 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "17006",
+    oid: "17000",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2151,7 +2151,7 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "16490",
+    oid: "16485",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2306,7 +2306,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "16456",
+    oid: "16451",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2367,7 +2367,7 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "16621",
+    oid: "16615",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2466,7 +2466,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "16475",
+    oid: "16470",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2569,7 +2569,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "16689",
+    oid: "16683",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2672,7 +2672,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17200",
+    oid: "17194",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2807,7 +2807,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17350",
+    oid: "17344",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2922,7 +2922,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17371",
+    oid: "17365",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -8683,10 +8683,12 @@ const planWrapper56 = (plan, _, fieldArgs) => {
       if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
       const {
         projectId: targetProjectId,
-        columnId: targetColumnId
+        columnId: targetColumnId,
+        columnIndex: targetColumnIndex
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
         if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
+        if (Object.entries(patch).some(([field, value]) => value !== void 0 && (value === null || !["projectId", "columnId", "columnIndex"].includes(field)))) throw Error("Move a task to another project on its own, then edit it");
         if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
@@ -8725,7 +8727,8 @@ const planWrapper56 = (plan, _, fieldArgs) => {
       if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
         taskId: input,
         targetProjectId,
-        targetColumnId
+        targetColumnId,
+        targetColumnIndex: targetColumnIndex ?? void 0
       });
     }
   });
@@ -10026,10 +10029,12 @@ const planWrapper82 = (plan, _, fieldArgs) => {
       if (!(await canWriteTaskIn(task.projectId))) throw Error("Unauthorized");
       const {
         projectId: targetProjectId,
-        columnId: targetColumnId
+        columnId: targetColumnId,
+        columnIndex: targetColumnIndex
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
         if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
+        if (Object.entries(patch).some(([field, value]) => value !== void 0 && (value === null || !["projectId", "columnId", "columnIndex"].includes(field)))) throw Error("Move a task to another project on its own, then edit it");
         if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
@@ -10068,7 +10073,8 @@ const planWrapper82 = (plan, _, fieldArgs) => {
       if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
         taskId: input,
         targetProjectId,
-        targetColumnId
+        targetColumnId,
+        targetColumnIndex: targetColumnIndex ?? void 0
       });
     }
   });

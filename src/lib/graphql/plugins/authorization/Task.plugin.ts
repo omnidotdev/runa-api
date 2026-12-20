@@ -25,9 +25,9 @@ import type { MutationScope } from "./types";
  *   to another project needs the same on the target project, which must be
  *   in the same workspace, and must name a column of the target project in
  *   the same patch; any new column must belong to the project the task ends
- *   up in. The move itself runs through moveTask (a fresh number in the
- *   target project, the end of the target column, and no labels of the
- *   project the task left), then the rest of the patch applies
+ *   up in. Such a patch may only move the task (project, column, and
+ *   position), and the move runs whole in moveTask's one transaction: a fresh
+ *   number in the target project, and no labels of the project the task left
  * - Delete: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner)
  *
@@ -180,9 +180,15 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               // Moving a task to another project (changing projectId) needs the
               // same right on the TARGET project, and only within the same
               // workspace (cross-org moves are rejected)
-              const { projectId: targetProjectId, columnId: targetColumnId } =
-                (patch as { projectId?: string; columnId?: string } | null) ??
-                {};
+              const {
+                projectId: targetProjectId,
+                columnId: targetColumnId,
+                columnIndex: targetColumnIndex,
+              } = (patch as {
+                projectId?: string;
+                columnId?: string;
+                columnIndex?: string | null;
+              } | null) ?? {};
               if (targetProjectId && targetProjectId !== task.projectId) {
                 // The task's column is per project, so a move must name the
                 // target project's column in the same patch; otherwise the
@@ -190,6 +196,26 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 if (!targetColumnId) {
                   throw new Error(
                     "Moving a task to another project requires a column of that project",
+                  );
+                }
+
+                // The move commits whole in its own transaction and the
+                // update then only writes the same values again, so a patch
+                // that also edits the task (or clears its position) is
+                // refused before anything is written, never left half applied
+                const editsBesideMove = Object.entries(
+                  patch as Record<string, unknown>,
+                ).some(
+                  ([field, value]) =>
+                    value !== undefined &&
+                    (value === null ||
+                      !["projectId", "columnId", "columnIndex"].includes(
+                        field,
+                      )),
+                );
+                if (editsBesideMove) {
+                  throw new Error(
+                    "Move a task to another project on its own, then edit it",
                   );
                 }
 
@@ -229,8 +255,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
               }
 
               // A project change is the same move as the moveTask mutation;
-              // the update then writes the same project and column again, so
-              // only the rest of the patch changes anything
+              // the update then writes the values the move already wrote
               if (
                 targetProjectId &&
                 targetColumnId &&
@@ -240,6 +265,7 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                   taskId: input as string,
                   targetProjectId,
                   targetColumnId,
+                  targetColumnIndex: targetColumnIndex ?? undefined,
                 });
               }
             }

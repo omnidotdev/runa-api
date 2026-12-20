@@ -18,6 +18,8 @@ interface MoveTaskArgs {
   taskId: string;
   targetProjectId: string;
   targetColumnId: string;
+  /** Position in the target column; appended to the end when omitted */
+  targetColumnIndex?: string;
 }
 
 interface MoveTaskResult {
@@ -41,7 +43,7 @@ interface MoveTaskResult {
  */
 export const moveTask = async (
   pool: PoolLike,
-  { taskId, targetProjectId, targetColumnId }: MoveTaskArgs,
+  { taskId, targetProjectId, targetColumnId, targetColumnIndex }: MoveTaskArgs,
 ): Promise<MoveTaskResult> => {
   const client = await pool.connect();
   try {
@@ -81,15 +83,18 @@ export const moveTask = async (
     );
     const newNumber = Number(numRes.rows[0]?.number ?? 1);
 
-    // Append to the end of the target column
-    const idxRes = await client.query(
-      `SELECT column_index FROM task WHERE column_id = $1
-       ORDER BY column_index DESC LIMIT 1`,
-      [targetColumnId],
-    );
-    const lastIndex =
-      (idxRes.rows[0]?.column_index as string | undefined) ?? null;
-    const newIndex = generateKeyBetween(lastIndex, null);
+    // Place the task where asked, or at the end of the target column
+    let newIndex = targetColumnIndex;
+    if (newIndex === undefined) {
+      const idxRes = await client.query(
+        `SELECT column_index FROM task WHERE column_id = $1
+         ORDER BY column_index DESC LIMIT 1`,
+        [targetColumnId],
+      );
+      const lastIndex =
+        (idxRes.rows[0]?.column_index as string | undefined) ?? null;
+      newIndex = generateKeyBetween(lastIndex, null);
+    }
 
     await client.query(
       `UPDATE task SET project_id = $1, column_id = $2, column_index = $3, number = $4
