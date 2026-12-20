@@ -168,14 +168,13 @@ const SmartTagPlugin = jsonPgSmartTags({
           },
         },
       },
-      // A task is visible exactly when its project is, and its column always
-      // belongs to that project (checked on create, update, and move)
+      // A task is visible exactly when its project is. Its column is NOT
+      // whitelisted: nothing in the database ties a task's column to the
+      // task's project, and rows written before the move checks could point
+      // at another project's column, so filter on `columnId` instead
       task: {
         constraint: {
           task_project_id_project_id_fk: {
-            tags: { forwardBehavior: "+filterBy" },
-          },
-          task_column_id_column_id_fk: {
             tags: { forwardBehavior: "+filterBy" },
           },
         },

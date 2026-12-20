@@ -3897,12 +3897,7 @@ const registryConfig = {
         remoteResourceOptions: task_resourceOptionsConfig,
         localAttributes: ["id"],
         remoteAttributes: ["column_id"],
-        isReferencee: true,
-        extensions: {
-          tags: {
-            forwardBehavior: "+filterBy"
-          }
-        }
+        isReferencee: true
       },
       productProjectGrantsByTheirColumnId: {
         localCodec: columnCodec,
@@ -4187,13 +4182,7 @@ const registryConfig = {
         remoteResourceOptions: column_resourceOptionsConfig,
         localAttributes: ["column_id"],
         remoteAttributes: ["id"],
-        isUnique: true,
-        extensions: {
-          tags: {
-            forwardBehavior: "+filterBy",
-            behavior: ["+filterBy"]
-          }
-        }
+        isUnique: true
       },
       projectByMyProjectId: {
         localCodec: taskCodec,
@@ -5436,9 +5425,6 @@ function TaskGroupBy_PROJECT_IDApply($pgSelect) {
 }
 const TaskCondition_columnIndexApply = ($condition, val) => applyAttributeCondition("column_index", TYPES.text, $condition, val);
 const TaskCondition_projectIdApply = ($condition, val) => applyAttributeCondition("project_id", TYPES.uuid, $condition, val);
-const decodeNodeId_column = makeDecodeNodeIdRuntime([nodeIdHandler_Column]);
-const getIdentifiers_column = nodeId => getIdentifiersFromSpecifier1(nodeIdHandler_Column, decodeNodeId_column(nodeId));
-const localAttributeCodecs_task_columnByMyColumnId = [TYPES.uuid];
 const decodeNodeId_project = makeDecodeNodeIdRuntime([nodeIdHandler_Project]);
 const getIdentifiers_project = nodeId => getIdentifiersFromSpecifier1(nodeIdHandler_Project, decodeNodeId_project(nodeId));
 const localAttributeCodecs_task_projectByMyProjectId = [TYPES.uuid];
@@ -8700,6 +8686,7 @@ const planWrapper56 = (plan, _, fieldArgs) => {
         columnId: targetColumnId
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
+        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
         if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
@@ -10037,6 +10024,7 @@ const planWrapper82 = (plan, _, fieldArgs) => {
         columnId: targetColumnId
       } = patch ?? {};
       if (targetProjectId && targetProjectId !== task.projectId) {
+        if (!targetColumnId) throw Error("Moving a task to another project requires a column of that project");
         if (!(await canWriteTaskIn(targetProjectId))) throw Error("Unauthorized");
         const [sourceProject, targetProject] = await Promise.all([db.query.projects.findFirst({
           where(table, {
@@ -12783,7 +12771,6 @@ input TaskCondition {
 
   """Checks for equality with the object’s \`dueHasTime\` field."""
   dueHasTime: Boolean
-  column: ID
   project: ID
 }
 
@@ -12841,9 +12828,6 @@ input TaskFilter {
 
   """Some related \`taskLabels\` exist."""
   taskLabelsExist: Boolean
-
-  """Filter by the object’s \`column\` relation."""
-  column: ColumnFilter
 
   """Filter by the object’s \`project\` relation."""
   project: ProjectFilter
@@ -13049,44 +13033,6 @@ input TaskLabelDistinctCountAggregateFilter {
   labelId: BigIntFilter
   createdAt: BigIntFilter
   updatedAt: BigIntFilter
-}
-
-"""
-A filter to be used against \`Column\` object types. All fields are combined with a logical ‘and.’
-"""
-input ColumnFilter {
-  """Filter by the object’s \`rowId\` field."""
-  rowId: UUIDFilter
-
-  """Filter by the object’s \`title\` field."""
-  title: StringFilter
-
-  """Filter by the object’s \`projectId\` field."""
-  projectId: UUIDFilter
-
-  """Filter by the object’s \`createdAt\` field."""
-  createdAt: DatetimeFilter
-
-  """Filter by the object’s \`updatedAt\` field."""
-  updatedAt: DatetimeFilter
-
-  """Filter by the object’s \`index\` field."""
-  index: StringFilter
-
-  """Filter by the object’s \`icon\` field."""
-  icon: StringFilter
-
-  """Filter by the object’s \`isDone\` field."""
-  isDone: BooleanFilter
-
-  """Checks for all expressions in this list."""
-  and: [ColumnFilter!]
-
-  """Checks for any expressions in this list."""
-  or: [ColumnFilter!]
-
-  """Negates the expression."""
-  not: ColumnFilter
 }
 
 """
@@ -14108,6 +14054,44 @@ input ColumnCondition {
 
   """Checks for equality with the object’s \`isDone\` field."""
   isDone: Boolean
+}
+
+"""
+A filter to be used against \`Column\` object types. All fields are combined with a logical ‘and.’
+"""
+input ColumnFilter {
+  """Filter by the object’s \`rowId\` field."""
+  rowId: UUIDFilter
+
+  """Filter by the object’s \`title\` field."""
+  title: StringFilter
+
+  """Filter by the object’s \`projectId\` field."""
+  projectId: UUIDFilter
+
+  """Filter by the object’s \`createdAt\` field."""
+  createdAt: DatetimeFilter
+
+  """Filter by the object’s \`updatedAt\` field."""
+  updatedAt: DatetimeFilter
+
+  """Filter by the object’s \`index\` field."""
+  index: StringFilter
+
+  """Filter by the object’s \`icon\` field."""
+  icon: StringFilter
+
+  """Filter by the object’s \`isDone\` field."""
+  isDone: BooleanFilter
+
+  """Checks for all expressions in this list."""
+  and: [ColumnFilter!]
+
+  """Checks for any expressions in this list."""
+  or: [ColumnFilter!]
+
+  """Negates the expression."""
+  not: ColumnFilter
 }
 
 """Methods to use when ordering \`Column\`."""
@@ -27005,9 +26989,6 @@ export const inputObjects = {
   TaskCondition: {
     plans: {
       authorId: AttachmentCondition_authorIdApply,
-      column(condition, nodeId) {
-        return pgConditionApplyNodeId(getIdentifiers_column, localAttributeCodecs_task_columnByMyColumnId, registryConfig.pgRelations.task.columnByMyColumnId.localAttributes, "Column", condition, nodeId);
-      },
       columnId($condition, val) {
         return applyAttributeCondition("column_id", TYPES.uuid, $condition, val);
       },
@@ -27066,9 +27047,6 @@ export const inputObjects = {
       },
       authorId(queryBuilder, value) {
         return pgConnectionFilterApplyAttribute("authorId", "author_id", spec_task.attributes.author_id, queryBuilder, value);
-      },
-      column($where, value) {
-        return pgConnectionFilterApplySingleRelation(spec_resource_columnPgResource, columnIdentifier, registryConfig.pgRelations.task.columnByMyColumnId.localAttributes, registryConfig.pgRelations.task.columnByMyColumnId.remoteAttributes, $where, value);
       },
       columnId(queryBuilder, value) {
         return pgConnectionFilterApplyAttribute("columnId", "column_id", spec_task.attributes.column_id, queryBuilder, value);

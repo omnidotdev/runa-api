@@ -2380,7 +2380,6 @@ input TaskCondition {
 
   """Checks for equality with the object’s `dueHasTime` field."""
   dueHasTime: Boolean
-  column: ID
   project: ID
 }
 
@@ -2438,9 +2437,6 @@ input TaskFilter {
 
   """Some related `taskLabels` exist."""
   taskLabelsExist: Boolean
-
-  """Filter by the object’s `column` relation."""
-  column: ColumnFilter
 
   """Filter by the object’s `project` relation."""
   project: ProjectFilter
@@ -2646,44 +2642,6 @@ input TaskLabelDistinctCountAggregateFilter {
   labelId: BigIntFilter
   createdAt: BigIntFilter
   updatedAt: BigIntFilter
-}
-
-"""
-A filter to be used against `Column` object types. All fields are combined with a logical ‘and.’
-"""
-input ColumnFilter {
-  """Filter by the object’s `rowId` field."""
-  rowId: UUIDFilter
-
-  """Filter by the object’s `title` field."""
-  title: StringFilter
-
-  """Filter by the object’s `projectId` field."""
-  projectId: UUIDFilter
-
-  """Filter by the object’s `createdAt` field."""
-  createdAt: DatetimeFilter
-
-  """Filter by the object’s `updatedAt` field."""
-  updatedAt: DatetimeFilter
-
-  """Filter by the object’s `index` field."""
-  index: StringFilter
-
-  """Filter by the object’s `icon` field."""
-  icon: StringFilter
-
-  """Filter by the object’s `isDone` field."""
-  isDone: BooleanFilter
-
-  """Checks for all expressions in this list."""
-  and: [ColumnFilter!]
-
-  """Checks for any expressions in this list."""
-  or: [ColumnFilter!]
-
-  """Negates the expression."""
-  not: ColumnFilter
 }
 
 """
@@ -3705,6 +3663,44 @@ input ColumnCondition {
 
   """Checks for equality with the object’s `isDone` field."""
   isDone: Boolean
+}
+
+"""
+A filter to be used against `Column` object types. All fields are combined with a logical ‘and.’
+"""
+input ColumnFilter {
+  """Filter by the object’s `rowId` field."""
+  rowId: UUIDFilter
+
+  """Filter by the object’s `title` field."""
+  title: StringFilter
+
+  """Filter by the object’s `projectId` field."""
+  projectId: UUIDFilter
+
+  """Filter by the object’s `createdAt` field."""
+  createdAt: DatetimeFilter
+
+  """Filter by the object’s `updatedAt` field."""
+  updatedAt: DatetimeFilter
+
+  """Filter by the object’s `index` field."""
+  index: StringFilter
+
+  """Filter by the object’s `icon` field."""
+  icon: StringFilter
+
+  """Filter by the object’s `isDone` field."""
+  isDone: BooleanFilter
+
+  """Checks for all expressions in this list."""
+  and: [ColumnFilter!]
+
+  """Checks for any expressions in this list."""
+  or: [ColumnFilter!]
+
+  """Negates the expression."""
+  not: ColumnFilter
 }
 
 """Methods to use when ordering `Column`."""

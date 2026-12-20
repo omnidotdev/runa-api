@@ -392,12 +392,13 @@ describe("the app's relation filters still work", () => {
     expect(rowIds).not.toContain(otherPublicTaskId);
   });
 
-  test("a project counts its tasks in a done column", async () => {
+  test("a project counts its tasks in its own done columns", async () => {
     const result = await run(
       `query ($id: UUID!) {
         project(rowId: $id) {
-          completedTasks: tasks(filter: { column: { title: { equalTo: "Done" } } }) {
-            totalCount
+          doneColumns: columns(condition: { title: "Done" }) { nodes { rowId } }
+          tasksByColumn: tasks {
+            groupedAggregates(groupBy: [COLUMN_ID]) { keys distinctCount { rowId } }
           }
         }
       }`,
@@ -406,9 +407,23 @@ describe("the app's relation filters still work", () => {
     );
 
     expect(result.errors).toBeUndefined();
-    expect(
-      (result.data as { project: { completedTasks: { totalCount: number } } })
-        .project.completedTasks.totalCount,
-    ).toBe(2);
+    const project = (
+      result.data as {
+        project: {
+          doneColumns: { nodes: { rowId: string }[] };
+          tasksByColumn: {
+            groupedAggregates: {
+              keys: string[];
+              distinctCount: { rowId: string };
+            }[];
+          };
+        };
+      }
+    ).project;
+    const done = new Set(project.doneColumns.nodes.map((node) => node.rowId));
+    const completed = project.tasksByColumn.groupedAggregates
+      .filter((group) => done.has(group.keys[0]!))
+      .reduce((total, group) => total + Number(group.distinctCount.rowId), 0);
+    expect(completed).toBe(2);
   });
 });
