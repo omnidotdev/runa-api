@@ -9,11 +9,12 @@ import { moveTask } from "lib/tasks/moveTask";
 /**
  * Custom moveTask mutation.
  *
- * A task move cannot go through the CRUD updateTask: the task-number trigger only
- * fires on INSERT, so a moved task would collide on the (project_id, number) unique
+ * A task move cannot be a plain update: the task-number trigger only fires on
+ * INSERT, so a moved task would collide on the (project_id, number) unique
  * constraint. moveTask (lib/tasks/moveTask) reassigns the number from the target
  * project, appends to the target column, and drops label links scoped to the old
- * project, all in one transaction. Here we require, on BOTH the source and the
+ * project, all in one transaction. updateTask runs the same helper when its
+ * patch changes the project. Here we require, on BOTH the source and the
  * target project, member permission plus either authorship of the task or editor
  * permission (the same rule as updateTask) before running it; the helper
  * additionally rejects cross-workspace moves.

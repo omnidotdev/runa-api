@@ -180,7 +180,7 @@ const apiTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17387",
+    oid: "17393",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -253,7 +253,7 @@ const spec_assignee = {
     }
   },
   extensions: {
-    oid: "16399",
+    oid: "16404",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -435,7 +435,7 @@ const spec_attachment = {
     }
   },
   extensions: {
-    oid: "17153",
+    oid: "17159",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -546,7 +546,7 @@ const calendarFeedTokenCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17405",
+    oid: "17411",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -653,7 +653,7 @@ const spec_column = {
     }
   },
   extensions: {
-    oid: "16410",
+    oid: "16415",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -736,7 +736,7 @@ const spec_emoji = {
     }
   },
   extensions: {
-    oid: "16772",
+    oid: "16778",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -839,7 +839,7 @@ const spec_label = {
     }
   },
   extensions: {
-    oid: "16601",
+    oid: "16607",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -968,7 +968,7 @@ const linkUnfurlCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17323",
+    oid: "17329",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1043,7 +1043,7 @@ const notificationDigestQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17236",
+    oid: "17242",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1163,7 +1163,7 @@ const spec_notificationPreference = {
     }
   },
   extensions: {
-    oid: "17214",
+    oid: "17220",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1254,7 +1254,7 @@ const spec_post = {
     }
   },
   extensions: {
-    oid: "16423",
+    oid: "16428",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1345,7 +1345,7 @@ const productProjectGrantCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17470",
+    oid: "17476",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1419,7 +1419,7 @@ const productTaskRequestCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17500",
+    oid: "17506",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1602,7 +1602,7 @@ const spec_project = {
     }
   },
   extensions: {
-    oid: "16436",
+    oid: "16441",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1695,7 +1695,7 @@ const spec_projectColumn = {
     }
   },
   extensions: {
-    oid: "16666",
+    oid: "16672",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1786,7 +1786,7 @@ const spec_projectLabel = {
     }
   },
   extensions: {
-    oid: "16984",
+    oid: "16990",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1884,7 +1884,7 @@ const spec_projectLink = {
     }
   },
   extensions: {
-    oid: "17066",
+    oid: "17072",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -1975,7 +1975,7 @@ const projectMediaCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17445",
+    oid: "17451",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2028,7 +2028,7 @@ const spec_projectProjectLabel = {
     }
   },
   extensions: {
-    oid: "17000",
+    oid: "17006",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2151,7 +2151,7 @@ const spec_settings = {
     }
   },
   extensions: {
-    oid: "16485",
+    oid: "16490",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2306,7 +2306,7 @@ const spec_task = {
     }
   },
   extensions: {
-    oid: "16451",
+    oid: "16456",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2367,7 +2367,7 @@ const spec_taskLabel = {
     }
   },
   extensions: {
-    oid: "16615",
+    oid: "16621",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2466,7 +2466,7 @@ const spec_user = {
     }
   },
   extensions: {
-    oid: "16470",
+    oid: "16475",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2569,7 +2569,7 @@ const spec_userPreference = {
     }
   },
   extensions: {
-    oid: "16683",
+    oid: "16689",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2672,7 +2672,7 @@ const wardenSyncQueueCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17194",
+    oid: "17200",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2807,7 +2807,7 @@ const webhookDeliveryCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17344",
+    oid: "17350",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -2922,7 +2922,7 @@ const webhookEndpointCodec = recordCodec({
     }
   },
   extensions: {
-    oid: "17365",
+    oid: "17371",
     isTableLike: true,
     pg: {
       serviceName: "main",
@@ -8722,6 +8722,11 @@ const planWrapper56 = (plan, _, fieldArgs) => {
           }
         }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
       }
+      if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
+        taskId: input,
+        targetProjectId,
+        targetColumnId
+      });
     }
   });
   return plan();
@@ -10060,6 +10065,11 @@ const planWrapper82 = (plan, _, fieldArgs) => {
           }
         }))?.projectId !== (targetProjectId ?? task.projectId)) throw Error("Column not found");
       }
+      if (targetProjectId && targetColumnId && targetProjectId !== task.projectId) await moveTask(pgPool, {
+        taskId: input,
+        targetProjectId,
+        targetColumnId
+      });
     }
   });
   return plan();

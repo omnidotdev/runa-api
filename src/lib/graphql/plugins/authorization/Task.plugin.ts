@@ -3,7 +3,9 @@ import { constant, context, lambda, sideEffect } from "postgraphile/grafast";
 import { wrapPlans } from "postgraphile/utils";
 
 import { checkPermission } from "lib/authz";
+import { pgPool } from "lib/db/db";
 import { isWithinLimit } from "lib/entitlements";
+import { moveTask } from "lib/tasks/moveTask";
 import { FEATURE_KEYS, billingBypassOrgIds } from "./constants";
 
 import type { PgInsertSingleStep } from "@dataplan/pg";
@@ -23,7 +25,9 @@ import type { MutationScope } from "./types";
  *   to another project needs the same on the target project, which must be
  *   in the same workspace, and must name a column of the target project in
  *   the same patch; any new column must belong to the project the task ends
- *   up in
+ *   up in. The move itself runs through moveTask (a fresh number in the
+ *   target project, the end of the target column, and no labels of the
+ *   project the task left), then the rest of the patch applies
  * - Delete: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner)
  *
@@ -41,6 +45,8 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
       isWithinLimit,
       FEATURE_KEYS,
       billingBypassOrgIds,
+      moveTask,
+      pgPool,
       propName,
       scope,
     ): PlanWrapperFn =>
@@ -221,6 +227,21 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                   throw new Error("Column not found");
                 }
               }
+
+              // A project change is the same move as the moveTask mutation;
+              // the update then writes the same project and column again, so
+              // only the rest of the patch changes anything
+              if (
+                targetProjectId &&
+                targetColumnId &&
+                targetProjectId !== task.projectId
+              ) {
+                await moveTask(pgPool, {
+                  taskId: input as string,
+                  targetProjectId,
+                  targetColumnId,
+                });
+              }
             }
           },
         );
@@ -252,6 +273,8 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
       isWithinLimit,
       FEATURE_KEYS,
       billingBypassOrgIds,
+      moveTask,
+      pgPool,
       propName,
       scope,
     ],
