@@ -1,5 +1,7 @@
 import { rateLimit } from "elysia-rate-limit";
 
+import { rateLimitKey } from "./clientKey";
+
 import type { Options } from "elysia-rate-limit";
 
 /** Largest entitlement delivery the per-IP limit lets through uncounted */
@@ -42,5 +44,7 @@ export const createRateLimit = (overrides: Partial<Options> = {}) =>
     max: 100,
     duration: 60_000,
     skip: isRateLimitExempt,
+    // the client the proxy recorded, never the ingress itself
+    generator: (request, server) => rateLimitKey(request, server),
     ...overrides,
   });
