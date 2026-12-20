@@ -21,8 +21,9 @@ import type { MutationScope } from "./types";
  * - Update: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner). A move
  *   to another project needs the same on the target project, which must be
- *   in the same workspace, and a new column must belong to the project the
- *   task ends up in
+ *   in the same workspace, and must name a column of the target project in
+ *   the same patch; any new column must belong to the project the task ends
+ *   up in
  * - Delete: Member permission on project required, and the caller is the
  *   author or an editor of the project (a workspace admin or owner)
  *
@@ -177,6 +178,15 @@ const validatePermissions = (propName: string, scope: MutationScope) =>
                 (patch as { projectId?: string; columnId?: string } | null) ??
                 {};
               if (targetProjectId && targetProjectId !== task.projectId) {
+                // The task's column is per project, so a move must name the
+                // target project's column in the same patch; otherwise the
+                // task would keep a column of the project it left
+                if (!targetColumnId) {
+                  throw new Error(
+                    "Moving a task to another project requires a column of that project",
+                  );
+                }
+
                 if (!(await canWriteTaskIn(targetProjectId))) {
                   throw new Error("Unauthorized");
                 }

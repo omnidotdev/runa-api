@@ -10,6 +10,7 @@ import {
   EmojiPlugin,
   ImmutableKeysPlugin,
   LabelPlugin,
+  NoRelationFiltersPlugin,
   NotificationPreferencePlugin,
   PostPlugin,
   PrimaryKeyMutationsOnlyPlugin,
@@ -86,6 +87,9 @@ const graphilePreset: GraphileConfig.Preset = {
     ImmutableKeysPlugin,
     // Read-side row scoping for every select of workspace data
     ReadScopePlugin,
+    // Relation filters and aggregate ordering run subqueries the read scope
+    // never sees; only explicitly whitelisted relations stay filterable
+    NoRelationFiltersPlugin,
     UserByEmailLookupPlugin,
     TaskPlugin,
     TaskLabelPlugin,

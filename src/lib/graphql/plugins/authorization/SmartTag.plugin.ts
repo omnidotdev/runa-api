@@ -143,9 +143,41 @@ const SmartTagPlugin = jsonPgSmartTags({
       // plugins check exactly those two operations
       assignee: {
         tags: { behavior: "-update" },
+        // Relation filters are off (NoRelationFiltersPlugin) except where the
+        // related row is visible whenever the filtered row is. An assignee is
+        // visible exactly when its task is, and its user is visible to anyone
+        // who can see the assignment, so the board can filter tasks by
+        // assignee in both directions below
+        constraint: {
+          assignee_task_id_task_id_fk: {
+            tags: { backwardBehavior: "+filterBy" },
+          },
+          assignee_user_id_user_id_fk: {
+            tags: { forwardBehavior: "+filterBy" },
+          },
+        },
       },
       task_label: {
         tags: { behavior: "-update" },
+        // A task label is visible exactly when its task is. The label it
+        // points at is not (a workspace label needs membership), so filter
+        // on `labelId`, never through `label`
+        constraint: {
+          task_label_task_id_task_id_fk: {
+            tags: { backwardBehavior: "+filterBy" },
+          },
+        },
+      },
+      // A task is visible exactly when its project is. Its column is NOT
+      // whitelisted: nothing in the database ties a task's column to the
+      // task's project, and rows written before the move checks could point
+      // at another project's column, so filter on `columnId` instead
+      task: {
+        constraint: {
+          task_project_id_project_id_fk: {
+            tags: { forwardBehavior: "+filterBy" },
+          },
+        },
       },
       // Workspace project labels have no authorization plugin and no client
       // writes them, so they stay read-only until authorized mutations exist

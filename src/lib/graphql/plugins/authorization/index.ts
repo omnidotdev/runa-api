@@ -3,6 +3,7 @@ export { default as ColumnPlugin } from "./Column.plugin";
 export { default as EmojiPlugin } from "./Emoji.plugin";
 export { default as ImmutableKeysPlugin } from "./ImmutableKeys.plugin";
 export { default as LabelPlugin } from "./Label.plugin";
+export { default as NoRelationFiltersPlugin } from "./NoRelationFilters.plugin";
 export { default as NotificationPreferencePlugin } from "./NotificationPreference.plugin";
 export { default as PostPlugin } from "./Post.plugin";
 export { default as PrimaryKeyMutationsOnlyPlugin } from "./PrimaryKeyMutationsOnly.plugin";
