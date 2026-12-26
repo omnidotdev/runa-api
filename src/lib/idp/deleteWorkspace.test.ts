@@ -157,3 +157,48 @@ describe("deleteWorkspaceSearchDocuments", () => {
     await deleteWorkspaceSearchDocuments(ORG, null);
   });
 });
+
+describe("deleteWorkspaceSearchDocuments with a missing index", () => {
+  test("counts a deletion task that failed with index_not_found as done", async () => {
+    const client = {
+      index: () => ({
+        deleteDocuments: async () => ({ taskUid: 1 }),
+      }),
+      waitForTask: async () => ({
+        status: "failed",
+        error: { code: "index_not_found" },
+      }),
+    };
+
+    await deleteWorkspaceSearchDocuments(ORG, client);
+  });
+
+  test("counts a refusal with index_not_found as done", async () => {
+    const client = {
+      index: () => ({
+        deleteDocuments: async (): Promise<{ taskUid: number }> => {
+          throw Object.assign(new Error("Index `runa_tasks` not found."), {
+            code: "index_not_found",
+          });
+        },
+      }),
+      waitForTask: async () => ({ status: "succeeded" }),
+    };
+
+    await deleteWorkspaceSearchDocuments(ORG, client);
+  });
+
+  test("still fails on any other task error", async () => {
+    const client = {
+      index: () => ({
+        deleteDocuments: async () => ({ taskUid: 1 }),
+      }),
+      waitForTask: async () => ({
+        status: "failed",
+        error: { code: "invalid_document_filter" },
+      }),
+    };
+
+    await expect(deleteWorkspaceSearchDocuments(ORG, client)).rejects.toThrow();
+  });
+});

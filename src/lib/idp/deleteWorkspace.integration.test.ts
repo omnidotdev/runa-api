@@ -1,19 +1,35 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { randomBytes, randomUUID } from "node:crypto";
 
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
+import { createOpsAlerter } from "lib/alerts/opsAlert";
 import * as schema from "lib/db/schema";
 import { backfillDeletedWorkspaces } from "./backfillDeletedWorkspaces";
 import {
   PURGED_ORGANIZATION_TABLES,
   PURGE_PENDING_REASON,
+  PURGE_STALL_AFTER_MS,
   deleteWorkspace,
   deleteWorkspaceRows,
+  reportStalledWorkspacePurges,
   sweepPendingWorkspacePurges,
 } from "./deleteWorkspace";
+
+/**
+ * Tables with no `organization_id` and no cascading path to one, and why the
+ * workspace deletion does not need to reach them
+ */
+const NOT_WORKSPACE_OWNED: Record<string, string> = {
+  user: "an account, removed by user.deleted, not by a workspace",
+  notification_preference: "an account's settings, cascades from user",
+  link_unfurl: "a shared per-URL preview cache, not tied to any tenant",
+  warden_sync_queue: "an operational queue of authorization tuple changes",
+  webhook_delivery:
+    "keyed by endpoint without a foreign key; deleted through its workspace's endpoints",
+};
 
 /**
  * Workspace deletion against a real, migrated Postgres, the way production
@@ -359,16 +375,81 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     ).toEqual([]);
   });
 
+  test("every other table cascades from a workspace table or is named as not workspace-owned", async () => {
+    const { rows: tables } = await admin.query(
+      `select table_name from information_schema.tables
+        where table_schema = 'public' and table_type = 'BASE TABLE'`,
+    );
+    const { rows: keyedRows } = await admin.query(
+      `select table_name from information_schema.columns
+        where table_schema = 'public' and column_name = 'organization_id'`,
+    );
+    // child -> parent, for foreign keys that delete the child with the parent
+    const { rows: cascades } = await admin.query(
+      `select child.relname as child, parent.relname as parent
+         from pg_constraint c
+         join pg_class child on child.oid = c.conrelid
+         join pg_class parent on parent.oid = c.confrelid
+         join pg_namespace n on n.oid = child.relnamespace
+        where c.contype = 'f' and c.confdeltype = 'c' and n.nspname = 'public'`,
+    );
+
+    const reached = new Set<string>(
+      keyedRows.map((row: { table_name: string }) => row.table_name),
+    );
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const { child, parent } of cascades as {
+        child: string;
+        parent: string;
+      }[]) {
+        if (reached.has(parent) && !reached.has(child)) {
+          reached.add(child);
+          grew = true;
+        }
+      }
+    }
+
+    const uncovered = tables
+      .map((row: { table_name: string }) => row.table_name)
+      .filter((table) => !reached.has(table) && !(table in NOT_WORKSPACE_OWNED))
+      .sort();
+
+    // A new table must key by workspace, cascade from one that does, or be
+    // added to NOT_WORKSPACE_OWNED with its reason
+    expect(uncovered).toEqual([]);
+  });
+
   test("deletes every row of the workspace and none of another's, keeping a tombstone", async () => {
     const before = await countAll(DOOMED);
     for (const table of allTables) expect(before[table]).toBeGreaterThan(0);
     const bystanderBefore = await countAll(BYSTANDER);
 
-    const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED);
+    const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED, true);
 
     expect(projectIds).toHaveLength(1);
     expect(rows.project).toBe(1);
     expect(rows.notification_digest_queue).toBe(1);
+
+    // The tuple deletions were staged in the same transaction, so a process
+    // dying after the commit cannot lose them
+    const { rows: staged } = await admin.query(
+      `select operation, payload from warden_sync_queue`,
+    );
+    expect(staged).toHaveLength(1);
+    expect(staged[0].operation).toBe("delete");
+    expect(staged[0].payload).toEqual([
+      {
+        user: `organization:${DOOMED}`,
+        relation: "organization",
+        object: `workspace:${DOOMED}`,
+      },
+      {
+        user: `workspace:${DOOMED}`,
+        relation: "workspace",
+        object: `project:${projectIds[0]}`,
+      },
+    ]);
 
     const after = await countAll(DOOMED);
     for (const table of allTables) {
@@ -427,6 +508,93 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     expect(await count("settings", BYSTANDER)).toBe(1);
   });
 
+  test("a purge pending for over a day is logged and emails the operators at most once a day", async () => {
+    const stuck = `org-stuck-${randomUUID()}`;
+    const recent = `org-recent-${randomUUID()}`;
+    await admin.query(
+      `insert into settings (organization_id, deleted_at, deletion_reason) values
+         ($1, $3, $5), ($2, $4, $5)`,
+      [
+        stuck,
+        recent,
+        new Date(Date.now() - 30 * 3_600_000).toISOString(),
+        new Date(Date.now() - 3_600_000).toISOString(),
+        PURGE_PENDING_REASON,
+      ],
+    );
+
+    const emails: string[] = [];
+    let clock = Date.now();
+    const alert = createOpsAlerter({
+      service: "runa",
+      config: {
+        apiUrl: "https://herald.test",
+        apiKey: "k",
+        to: "a@b",
+        from: "c@d",
+      },
+      fetch: (async (_url: string, init: RequestInit) => {
+        emails.push(String(init.body));
+        return new Response("{}");
+      }) as unknown as typeof fetch,
+      now: () => new Date(clock),
+    });
+
+    const errors: string[] = [];
+    const errorSpy = spyOn(console, "error").mockImplementation((line) => {
+      errors.push(String(line));
+    });
+    const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      // A day of sweep passes, every 15 minutes
+      expect(await reportStalledWorkspacePurges(appDb, alert, clock)).toBe(1);
+      for (let pass = 1; pass < 96; pass++) {
+        clock += 15 * 60_000;
+        await reportStalledWorkspacePurges(appDb, alert, clock);
+      }
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
+
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toContain(stuck);
+    expect(emails[0]).not.toContain(recent);
+    expect(errors[0]).toContain(`${stuck}: purge pending for 30h`);
+    expect(PURGE_STALL_AFTER_MS).toBe(24 * 60 * 60 * 1000);
+
+    await admin.query(
+      `delete from settings where organization_id = any($1::text[])`,
+      [[stuck, recent]],
+    );
+  });
+
+  test("the sweep finishes the longest-waiting purges first", async () => {
+    const older = `org-older-${randomUUID()}`;
+    const newer = `org-newer-${randomUUID()}`;
+    await admin.query(
+      `insert into settings (organization_id, deleted_at, deletion_reason, updated_at) values
+         ($1, now(), $3, now() - interval '5 hours'), ($2, now(), $3, now() - interval '2 hours')`,
+      [older, newer, PURGE_PENDING_REASON],
+    );
+
+    const steps = {
+      deleteObjects: async () => 0,
+      deleteSearchDocuments: async () => {},
+    };
+    expect(await sweepPendingWorkspacePurges(appDb, steps, { limit: 1 })).toBe(
+      1,
+    );
+    expect(await count("settings", older)).toBe(0);
+    expect(await count("settings", newer)).toBe(1);
+
+    expect(await sweepPendingWorkspacePurges(appDb, steps, { limit: 1 })).toBe(
+      1,
+    );
+    expect(await count("settings", newer)).toBe(0);
+  });
+
   test("is idempotent: a redelivery deletes nothing and leaves no tombstone", async () => {
     const result = await deleteWorkspace(appDb, DOOMED, {
       deleteObjects: async () => 0,
@@ -436,6 +604,16 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     expect(result.projects).toBe(0);
     for (const deleted of Object.values(result.rows)) expect(deleted).toBe(0);
     expect(await count("settings", DOOMED)).toBe(0);
+
+    // And stages no second set of tuple deletions
+    await deleteWorkspaceRows(appDb, DOOMED, true);
+    const { rows: staged } = await admin.query(
+      `select count(*)::int as n from warden_sync_queue`,
+    );
+    expect(staged[0].n).toBe(1);
+    await admin.query(`delete from settings where organization_id = $1`, [
+      DOOMED,
+    ]);
   });
 
   test("the backfill checks each marked workspace with the identity provider first", async () => {

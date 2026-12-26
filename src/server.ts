@@ -37,6 +37,7 @@ import {
 } from "lib/graphql/plugins";
 import tokenScopeGatePlugin from "lib/graphql/plugins/tokenScopeGate.plugin";
 import {
+  reportStalledWorkspacePurges,
   startWorkspacePurgeSweep,
   sweepPendingWorkspacePurges,
 } from "lib/idp/deleteWorkspace";
@@ -309,8 +310,13 @@ async function startServer(): Promise<void> {
   startDigestPoller();
 
   // Finish workspace purges whose stored objects or search documents could
-  // not be removed when the workspace was deleted (no-ops when none pending)
-  startWorkspacePurgeSweep(() => sweepPendingWorkspacePurges(dbPool));
+  // not be removed when the workspace was deleted (no-ops when none pending),
+  // and alert the operators about any still pending after a day
+  startWorkspacePurgeSweep(async () => {
+    const finished = await sweepPendingWorkspacePurges(dbPool);
+    await reportStalledWorkspacePurges(dbPool);
+    return finished;
+  });
 
   // Start the outbound webhook delivery poller (fans domain events out to
   // workspace-registered endpoints; no-ops when there is nothing due)

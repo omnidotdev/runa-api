@@ -37,7 +37,7 @@ mock.module("lib/db/db", () => ({
   pgPool: { end: async () => {} },
 }));
 
-const { ensureOrganizationProvisioned } = await import(
+const { MARKED_ORG_CACHE_TTL_MS, ensureOrganizationProvisioned } = await import(
   "lib/idp/provisionOrganization"
 );
 
@@ -87,10 +87,35 @@ describe("ensureOrganizationProvisioned", () => {
     expect(Array.isArray(inserts[0]!.rows)).toBe(false);
     warnSpy.mockRestore();
 
-    // and it is not cached as provisioned, so it stays refused
+    // and it is not cached as provisioned: the refusal is remembered briefly,
+    // so a hot request path does not query (or warn) again for a while
     inserts.length = 0;
     await ensureOrganizationProvisioned("org-deleted");
-    expect(inserts).toHaveLength(1);
+    expect(inserts).toHaveLength(0);
+  });
+
+  it("forgets a refusal quickly, so an un-marked workspace is provisioned again", async () => {
+    const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+    const realNow = Date.now;
+    try {
+      tombstoned.add("org-unmarked");
+      await ensureOrganizationProvisioned("org-unmarked");
+      expect(inserts).toHaveLength(1);
+
+      tombstoned.delete("org-unmarked");
+      inserts.length = 0;
+      Date.now = () => realNow() + MARKED_ORG_CACHE_TTL_MS + 1;
+      await ensureOrganizationProvisioned("org-unmarked");
+      expect(inserts).toHaveLength(2);
+    } finally {
+      Date.now = realNow;
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("keeps the refusal window short", () => {
+    // A purge or un-mark must take effect within about a minute
+    expect(MARKED_ORG_CACHE_TTL_MS).toBeLessThanOrEqual(60_000);
   });
 
   it("is idempotent: a second call for the same org does not re-insert", async () => {
