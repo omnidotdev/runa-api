@@ -249,9 +249,11 @@ async function handleOrganizationCreated(
  * Revokes the workspace's API tokens, then deletes everything Runa keeps for
  * it (see `deleteWorkspace`): projects with their tasks, comments,
  * attachments and the rest, statuses, labels, product grants, outbound
- * webhooks, feed tokens, tokens and settings. Then its stored objects, search
- * documents and project tuples go too. The event is final (sent only once the
- * identity provider's own restore window has passed), so nothing is kept
+ * webhooks, feed tokens, queued digests, tokens, tuples, stored objects and
+ * search documents. The event is final (sent only once the identity
+ * provider's own restore window has passed), so nothing is kept. If objects
+ * or search documents cannot be removed, the delivery fails and the
+ * workspace's settings tombstone stays for the purge sweep to finish
  */
 async function handleOrganizationDeleted(
   payload: OrganizationDeletedPayload,
@@ -261,7 +263,8 @@ async function handleOrganizationDeleted(
   const revoked = await revokeOrganizationApiTokens(organizationId);
 
   // Throws when stored objects or search documents could not be removed, so
-  // the delivery is retried; the retry deletes no rows and finishes the rest
+  // the delivery is retried; the retry (or the purge sweep) deletes no rows
+  // and finishes the rest
   const { rows, objects } = await deleteWorkspace(dbPool, organizationId);
 
   // Receipt line: opaque ids and counts only

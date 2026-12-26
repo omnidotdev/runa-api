@@ -11,10 +11,12 @@
  * can reach is always provisioned.
  */
 
+import { eq } from "drizzle-orm";
 import { generateNKeysBetween } from "fractional-indexing";
 
 import { dbPool } from "lib/db/db";
 import { projectColumns, settings } from "lib/db/schema";
+import { errorSummary } from "lib/idp/errorSummary";
 
 // Moon-phase icons matching the board's default task columns (see
 // DefaultColumns.plugin). Icons use the `emoji:` provider prefix required by the
@@ -39,6 +41,11 @@ const provisionedOrgs = new Set<string>();
  * Idempotent (relies on unique constraints + `onConflictDoNothing`) and
  * non-fatal: a failure is logged and the org is left uncached so the next
  * access retries. Never throws.
+ *
+ * A deleted workspace is never provisioned again: its settings row is kept
+ * as a tombstone (`deleted_at` set) while it is purged, and an access that
+ * still names it (an event replayed late, or a token issued before the
+ * deletion) must not bring back columns for it.
  */
 export async function ensureOrganizationProvisioned(
   organizationId: string,
@@ -46,6 +53,22 @@ export async function ensureOrganizationProvisioned(
   if (provisionedOrgs.has(organizationId)) return;
 
   try {
+    // Settings first: the row is the workspace's tombstone once it is deleted
+    await dbPool
+      .insert(settings)
+      .values({ organizationId })
+      .onConflictDoNothing();
+
+    const [row] = await dbPool
+      .select({ deletedAt: settings.deletedAt })
+      .from(settings)
+      .where(eq(settings.organizationId, organizationId));
+
+    if (row?.deletedAt) {
+      console.warn(`Not provisioning deleted organization ${organizationId}`);
+      return;
+    }
+
     const indices = generateNKeysBetween(
       null,
       null,
@@ -63,13 +86,11 @@ export async function ensureOrganizationProvisioned(
         })),
       )
       .onConflictDoNothing();
-
-    await dbPool
-      .insert(settings)
-      .values({ organizationId })
-      .onConflictDoNothing();
   } catch (err) {
-    console.error(`Failed to provision organization ${organizationId}:`, err);
+    console.error(
+      `Failed to provision organization ${organizationId}:`,
+      errorSummary(err),
+    );
     return;
   }
 

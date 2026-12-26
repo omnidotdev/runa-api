@@ -1,96 +1,74 @@
 /**
- * One-off backfill: fully delete workspaces that were deleted before
- * `organization.deleted` purged them. Until then the event only marked the
- * workspace's settings row deleted (`deletion_reason = 'organization_deleted'`)
- * and left its projects, tasks and everything else stored. The event is sent
- * only after the identity provider's restore window, so these workspaces are
- * gone for good.
+ * One-off backfill: finish workspaces marked deleted before
+ * `organization.deleted` purged them (see `lib/idp/backfillDeletedWorkspaces`).
+ * Each marked workspace is checked against the identity provider first; one
+ * that is gone and was marked by its deletion event is purged, one that still
+ * exists is un-marked (the read check would otherwise hide its projects), and
+ * anything uncertain is reported and left alone.
  *
- * DRY RUN BY DEFAULT: lists each such workspace with the number of projects it
- * still holds and deletes nothing. Pass `--apply` to delete each one with the
- * same function the webhook uses (`deleteWorkspace`): rows, project tuples,
- * stored objects and search documents (take a backup first). Idempotent: a
- * workspace already purged is no longer listed.
- *
- * Settings marked deleted for any other reason (for example `orphaned` from
- * the orphan detection job) are reported but never deleted: only the identity
- * provider's own deletion event is final.
+ * DRY RUN BY DEFAULT: reports what it would do and changes nothing. `--apply`
+ * carries it out, and is refused unless object storage, search and the
+ * authorization store are configured and `--backup <path>` names an existing,
+ * non-empty backup of the database.
  *
  * Usage:
- *   bun purge:deleted-workspaces [--apply]
+ *   bun purge:deleted-workspaces [--apply --backup <path>]
  */
 
-import { and, count, eq, isNotNull, sql } from "drizzle-orm";
-
+import { isAuthzEnabled } from "lib/authz";
+import { S3_BUCKET, isSearchEnabled } from "lib/config/env.config";
 import { dbPool, pgPool } from "lib/db/db";
-import { projects, settings } from "lib/db/schema";
-import { deleteWorkspace } from "lib/idp/deleteWorkspace";
-import { errorSummary } from "lib/idp/errorSummary";
-
-const DELETED_BY_IDP = "organization_deleted";
+import {
+  applyBlockers,
+  backfillDeletedWorkspaces,
+} from "lib/idp/backfillDeletedWorkspaces";
+import { validateOrgExists } from "lib/idp/validateOrg";
+import { s3 } from "lib/media/s3Client";
 
 const main = async () => {
-  const apply = process.argv.includes("--apply");
+  const args = process.argv.slice(2);
+  const apply = args.includes("--apply");
+  const backupIndex = args.indexOf("--backup");
+  const backupPath = backupIndex >= 0 ? args[backupIndex + 1] : undefined;
 
-  const deleted = await dbPool
-    .select({ organizationId: settings.organizationId })
-    .from(settings)
-    .where(
-      and(
-        isNotNull(settings.deletedAt),
-        eq(settings.deletionReason, DELETED_BY_IDP),
-      ),
-    );
+  if (apply) {
+    const blockers = applyBlockers({
+      backupPath,
+      storageConfigured: !!s3 && !!S3_BUCKET,
+      searchConfigured: isSearchEnabled,
+      authzConfigured: isAuthzEnabled(),
+    });
 
-  const [others] = await dbPool
-    .select({ n: count() })
-    .from(settings)
-    .where(
-      and(
-        isNotNull(settings.deletedAt),
-        sql`${settings.deletionReason} is distinct from ${DELETED_BY_IDP}`,
-      ),
-    );
+    if (blockers.length) {
+      for (const blocker of blockers)
+        console.error(`refusing --apply: ${blocker}`);
+      await pgPool.end();
+      process.exit(1);
+    }
+  }
+
+  const entries = await backfillDeletedWorkspaces(dbPool, {
+    apply,
+    orgExists: validateOrgExists,
+  });
+
+  for (const entry of entries) {
+    // biome-ignore lint/suspicious/noConsole: script output
+    console.log(JSON.stringify(entry));
+  }
+
+  const tally = entries.reduce<Record<string, number>>((acc, { outcome }) => {
+    acc[outcome] = (acc[outcome] ?? 0) + 1;
+    return acc;
+  }, {});
 
   // biome-ignore lint/suspicious/noConsole: script output
   console.log(
-    `${deleted.length} workspace(s) deleted by the identity provider and not yet purged; ${others?.n ?? 0} marked deleted for another reason (left alone)`,
+    `${entries.length} marked workspace(s): ${JSON.stringify(tally)}${apply ? "" : " (dry run, nothing changed; pass --apply --backup <path> to carry it out)"}`,
   );
 
-  let failed = 0;
-
-  for (const { organizationId } of deleted) {
-    const [held] = await dbPool
-      .select({ n: count() })
-      .from(projects)
-      .where(eq(projects.organizationId, organizationId));
-
-    if (!apply) {
-      // biome-ignore lint/suspicious/noConsole: script output
-      console.log(`would purge ${organizationId} (${held?.n ?? 0} project(s))`);
-      continue;
-    }
-
-    try {
-      const result = await deleteWorkspace(dbPool, organizationId);
-      // biome-ignore lint/suspicious/noConsole: script output
-      console.log(`purged ${organizationId}: ${JSON.stringify(result)}`);
-    } catch (err) {
-      failed++;
-      console.error(
-        `could not purge ${organizationId}, rerun to retry:`,
-        errorSummary(err),
-      );
-    }
-  }
-
-  if (!apply && deleted.length) {
-    // biome-ignore lint/suspicious/noConsole: script output
-    console.log("dry run, nothing deleted; pass --apply to purge");
-  }
-
   await pgPool.end();
-  if (failed) process.exit(1);
+  if (tally.failed) process.exit(1);
 };
 
 await main();

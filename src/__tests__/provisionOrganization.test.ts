@@ -6,12 +6,25 @@ import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
  */
 const inserts: Array<{ rows: unknown }> = [];
 let shouldThrow = false;
+/** Organizations whose settings row is a deletion tombstone */
+const tombstoned = new Set<string>();
+let lastSettingsOrg = "";
 
 const fakeDb = {
+  select: () => ({
+    from: () => ({
+      where: () =>
+        Promise.resolve(
+          tombstoned.has(lastSettingsOrg) ? [{ deletedAt: new Date() }] : [],
+        ),
+    }),
+  }),
   insert: () => ({
     values: (rows: unknown) => ({
       onConflictDoNothing: () => {
         if (shouldThrow) return Promise.reject(new Error("db unavailable"));
+        if (!Array.isArray(rows))
+          lastSettingsOrg = (rows as { organizationId: string }).organizationId;
         inserts.push({ rows });
         return Promise.resolve();
       },
@@ -32,6 +45,7 @@ describe("ensureOrganizationProvisioned", () => {
   beforeEach(() => {
     inserts.length = 0;
     shouldThrow = false;
+    tombstoned.clear();
   });
 
   it("provisions the three default project columns and a settings row", async () => {
@@ -39,8 +53,11 @@ describe("ensureOrganizationProvisioned", () => {
 
     expect(inserts).toHaveLength(2);
 
-    // First insert: default project columns
-    const columns = inserts[0]!.rows as Array<{
+    // First insert: settings row (the tombstone check reads it)
+    expect(inserts[0]!.rows).toEqual({ organizationId: "org-fresh" });
+
+    // Second insert: default project columns
+    const columns = inserts[1]!.rows as Array<{
       organizationId: string;
       title: string;
       icon: string;
@@ -57,9 +74,23 @@ describe("ensureOrganizationProvisioned", () => {
     expect(columns.every((c) => typeof c.index === "string" && c.index)).toBe(
       true,
     );
+  });
 
-    // Second insert: settings row
-    expect(inserts[1]!.rows).toEqual({ organizationId: "org-fresh" });
+  it("never provisions a deleted workspace again", async () => {
+    const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+    tombstoned.add("org-deleted");
+
+    await ensureOrganizationProvisioned("org-deleted");
+
+    // only the no-op settings insert; no columns come back
+    expect(inserts).toHaveLength(1);
+    expect(Array.isArray(inserts[0]!.rows)).toBe(false);
+    warnSpy.mockRestore();
+
+    // and it is not cached as provisioned, so it stays refused
+    inserts.length = 0;
+    await ensureOrganizationProvisioned("org-deleted");
+    expect(inserts).toHaveLength(1);
   });
 
   it("is idempotent: a second call for the same org does not re-insert", async () => {

@@ -6,7 +6,14 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
 import * as schema from "lib/db/schema";
-import { deleteWorkspaceRows } from "./deleteWorkspace";
+import { backfillDeletedWorkspaces } from "./backfillDeletedWorkspaces";
+import {
+  PURGED_ORGANIZATION_TABLES,
+  PURGE_PENDING_REASON,
+  deleteWorkspace,
+  deleteWorkspaceRows,
+  sweepPendingWorkspacePurges,
+} from "./deleteWorkspace";
 
 /**
  * Workspace deletion against a real, migrated Postgres, the way production
@@ -36,6 +43,7 @@ const COUNTED = {
     "attachment",
     "calendar_feed_token",
     "label",
+    "notification_digest_queue",
     "product_project_grant",
     "project",
     "project_column",
@@ -51,6 +59,7 @@ const COUNTED = {
     "user_preference",
   ],
   byTask: ["assignee", "post", "task_label", "product_task_request"],
+  byPost: ["emoji"],
 } as const;
 
 const urlFor = (base: string, database: string, user?: string) => {
@@ -75,7 +84,9 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
       ? `organization_id = $1`
       : (COUNTED.byProject as readonly string[]).includes(table)
         ? `project_id in (select id from project where organization_id = $1)`
-        : `task_id in (select t.id from task t join project p on p.id = t.project_id where p.organization_id = $1)`;
+        : (COUNTED.byTask as readonly string[]).includes(table)
+          ? `task_id in (select t.id from task t join project p on p.id = t.project_id where p.organization_id = $1)`
+          : `post_id in (select po.id from post po join task t on t.id = po.task_id join project p on p.id = t.project_id where p.organization_id = $1)`;
     const { rows } = await admin.query(
       `select count(*)::int as n from "${table}" where ${where}`,
       [organizationId],
@@ -87,6 +98,7 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     ...COUNTED.byOrganization,
     ...COUNTED.byProject,
     ...COUNTED.byTask,
+    ...COUNTED.byPost,
   ];
 
   const countAll = async (organizationId: string) =>
@@ -216,6 +228,11 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
       eventType: "runa.task.updated",
       payload: "{}",
     });
+    await db.insert(schema.notificationDigestQueue).values({
+      userId,
+      organizationId,
+      payload: { taskTitle: "Task" },
+    });
     await db.insert(schema.apiToken).values({
       organizationId,
       name: "CI",
@@ -231,10 +248,15 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
   let doomedEndpoint: string;
 
   beforeAll(async () => {
+    // Dropping the database at the end terminates any backend still attached,
+    // which a pool reports as an error event; without a listener that event
+    // is thrown and fails the run
     server = new Pool({ connectionString: ADMIN_URL });
+    server.on("error", () => {});
     await server.query(`create database ${DATABASE}`);
 
     admin = new Pool({ connectionString: urlFor(ADMIN_URL!, DATABASE) });
+    admin.on("error", () => {});
     await migrate(drizzle(admin), {
       migrationsFolder: "src/generated/drizzle",
     });
@@ -263,12 +285,25 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     await seed(BYSTANDER, userId);
 
     app = new Pool({ connectionString: urlFor(ADMIN_URL!, DATABASE, ROLE) });
+    app.on("error", () => {});
     appDb = drizzle({ client: app, schema, casing: "snake_case" });
   });
 
   afterAll(async () => {
     await app?.end();
     await admin?.end();
+
+    // Wait for the closed connections to leave the server, so the drop below
+    // has nothing to terminate
+    for (let i = 0; i < 50; i++) {
+      const { rows } = await server.query(
+        `select count(*)::int as n from pg_stat_activity where datname = $1`,
+        [DATABASE],
+      );
+      if (rows[0].n === 0) break;
+      await Bun.sleep(100);
+    }
+
     await server?.query(`drop database if exists ${DATABASE} with (force)`);
     await server?.query(`drop role if exists ${ROLE}`);
     await server?.end();
@@ -289,7 +324,14 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
       );
       expect(silent.rowCount).toBe(0);
 
-      await expect(deleteWorkspaceRows(appDb, DOOMED)).rejects.toThrow();
+      const refusal = await deleteWorkspaceRows(appDb, DOOMED).then(
+        () => null,
+        (err: unknown) => err as Error & { cause?: Error },
+      );
+      expect(refusal).not.toBeNull();
+      expect(`${refusal?.message} ${refusal?.cause?.message ?? ""}`).toContain(
+        "row-level security",
+      );
 
       // And the refused transaction left everything in place
       expect(await count("project", DOOMED)).toBe(1);
@@ -301,18 +343,45 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     }
   });
 
-  test("deletes every row of the workspace and none of another's", async () => {
+  test("every table keyed by a workspace is covered by the deletion", async () => {
+    const { rows } = await admin.query(
+      `select table_name from information_schema.columns
+        where table_schema = 'public' and column_name = 'organization_id'
+        order by table_name`,
+    );
+    const keyed = rows.map((row: { table_name: string }) => row.table_name);
+
+    expect(keyed.length).toBeGreaterThan(0);
+    // A table added later with an organization_id column fails here until
+    // the deletion removes it too
+    expect(
+      keyed.filter((table) => !PURGED_ORGANIZATION_TABLES.includes(table)),
+    ).toEqual([]);
+  });
+
+  test("deletes every row of the workspace and none of another's, keeping a tombstone", async () => {
     const before = await countAll(DOOMED);
     for (const table of allTables) expect(before[table]).toBeGreaterThan(0);
+    const bystanderBefore = await countAll(BYSTANDER);
 
     const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED);
 
     expect(projectIds).toHaveLength(1);
     expect(rows.project).toBe(1);
-    expect(rows.settings).toBe(1);
+    expect(rows.notification_digest_queue).toBe(1);
 
     const after = await countAll(DOOMED);
-    for (const table of allTables) expect(after[table]).toBe(0);
+    for (const table of allTables) {
+      expect(after[table]).toBe(table === "settings" ? 1 : 0);
+    }
+
+    // The settings row stays as the tombstone until objects and search are done
+    const { rows: tombstone } = await admin.query(
+      `select deleted_at, deletion_reason from settings where organization_id = $1`,
+      [DOOMED],
+    );
+    expect(tombstone[0].deleted_at).not.toBeNull();
+    expect(tombstone[0].deletion_reason).toBe(PURGE_PENDING_REASON);
 
     const { rows: deliveries } = await admin.query(
       `select count(*)::int as n from webhook_delivery where endpoint_id = $1`,
@@ -321,8 +390,7 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     expect(deliveries[0].n).toBe(0);
 
     // The bystander keeps every row, and so does the member's account
-    const bystander = await countAll(BYSTANDER);
-    for (const table of allTables) expect(bystander[table]).toBe(before[table]);
+    expect(await countAll(BYSTANDER)).toEqual(bystanderBefore);
     const { rows: users } = await admin.query(
       `select count(*)::int as n from "user" where id = $1`,
       [userId],
@@ -330,10 +398,111 @@ describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
     expect(users[0].n).toBe(1);
   });
 
-  test("is idempotent: a redelivery deletes nothing", async () => {
-    const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED);
+  test("keeps the tombstone while objects cannot be deleted, and the sweep finishes later", async () => {
+    const failing = {
+      deleteObjects: async () => {
+        throw new Error("storage unavailable");
+      },
+      deleteSearchDocuments: async () => {},
+    };
+    await expect(deleteWorkspace(appDb, DOOMED, failing)).rejects.toThrow();
+    expect(await count("settings", DOOMED)).toBe(1);
 
-    expect(projectIds).toEqual([]);
-    for (const deleted of Object.values(rows)) expect(deleted).toBe(0);
+    const steps = {
+      deleteObjects: async () => 0,
+      deleteSearchDocuments: async () => {},
+    };
+
+    // Still inside the delivery's lease: the sweep leaves it alone
+    expect(await sweepPendingWorkspacePurges(appDb, steps)).toBe(0);
+    expect(await count("settings", DOOMED)).toBe(1);
+
+    // Past the lease it is claimed and finished
+    expect(
+      await sweepPendingWorkspacePurges(appDb, steps, {
+        now: Date.now() + 60 * 60 * 1000,
+      }),
+    ).toBe(1);
+    expect(await count("settings", DOOMED)).toBe(0);
+    expect(await count("settings", BYSTANDER)).toBe(1);
+  });
+
+  test("is idempotent: a redelivery deletes nothing and leaves no tombstone", async () => {
+    const result = await deleteWorkspace(appDb, DOOMED, {
+      deleteObjects: async () => 0,
+      deleteSearchDocuments: async () => {},
+    });
+
+    expect(result.projects).toBe(0);
+    for (const deleted of Object.values(result.rows)) expect(deleted).toBe(0);
+    expect(await count("settings", DOOMED)).toBe(0);
+  });
+
+  test("the backfill checks each marked workspace with the identity provider first", async () => {
+    const live = `org-live-marked-${randomUUID()}`;
+    const gone = `org-gone-${randomUUID()}`;
+    const orphaned = `org-orphaned-${randomUUID()}`;
+    const unknown = `org-unknown-${randomUUID()}`;
+    for (const org of [live, gone, orphaned, unknown]) await seed(org, userId);
+
+    await admin.query(
+      `update settings set deleted_at = now(), deletion_reason = case
+         when organization_id = $2 then 'orphaned' else 'organization_deleted' end
+       where organization_id = any($1::text[])`,
+      [[live, gone, orphaned, unknown], orphaned],
+    );
+
+    const orgExists = async (org: string) => {
+      if (org === unknown) throw new Error("identity provider unavailable");
+      return org === live;
+    };
+    const purged: string[] = [];
+    const purge = async (org: string) => {
+      purged.push(org);
+      return deleteWorkspace(appDb, org, {
+        deleteObjects: async () => 0,
+        deleteSearchDocuments: async () => {},
+      });
+    };
+
+    const outcomes = async (apply: boolean) =>
+      Object.fromEntries(
+        (await backfillDeletedWorkspaces(appDb, { apply, orgExists, purge }))
+          .filter((entry) =>
+            [live, gone, orphaned, unknown].includes(entry.organizationId),
+          )
+          .map((entry) => [entry.organizationId, entry.outcome]),
+      );
+
+    // Dry run reports and changes nothing
+    expect(await outcomes(false)).toEqual({
+      [live]: "would_unmark",
+      [gone]: "would_purge",
+      [orphaned]: "gone_other_reason_skipped",
+      [unknown]: "unknown_skipped",
+    });
+    expect(purged).toEqual([]);
+    expect(await count("project", gone)).toBe(1);
+
+    expect(await outcomes(true)).toEqual({
+      [live]: "unmarked",
+      [gone]: "purged",
+      [orphaned]: "gone_other_reason_skipped",
+      [unknown]: "unknown_skipped",
+    });
+
+    // Only the confirmed-gone workspace was deleted
+    expect(purged).toEqual([gone]);
+    expect(await count("project", gone)).toBe(0);
+    expect(await count("settings", gone)).toBe(0);
+    for (const kept of [live, orphaned, unknown])
+      expect(await count("project", kept)).toBe(1);
+
+    // The live one is no longer marked, so its projects are readable again
+    const { rows } = await admin.query(
+      `select deleted_at from settings where organization_id = $1`,
+      [live],
+    );
+    expect(rows[0].deleted_at).toBeNull();
   });
 });

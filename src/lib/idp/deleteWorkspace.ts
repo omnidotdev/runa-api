@@ -4,13 +4,20 @@
  * `organization.deleted` is final: the identity provider sends it only after
  * its own restore window has passed, so nothing here is kept for a grace
  * period. Everything Runa holds for the workspace is removed: its rows in the
- * database, its objects in storage, its search documents, and its project
- * tuples in the authorization store. Every step is idempotent, so a redelivery
- * (or a retry after a step failed) finishes the job and deletes nothing twice
+ * database, its objects in storage, its search documents, and its tuples in
+ * the authorization store.
+ *
+ * The rows go in one transaction, which leaves the workspace's settings row
+ * behind as a tombstone (`deletion_reason = 'purge_pending'`). The tombstone
+ * hides the workspace from every read path, stops it being provisioned again,
+ * and records that its objects and search documents may still exist. It is
+ * removed only once those are gone; until then the sweep
+ * (`sweepPendingWorkspacePurges`) retries. Every step is idempotent, so a
+ * redelivery or a sweep pass finishes the job and deletes nothing twice
  */
 
 import { DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableName, inArray, lt, sql } from "drizzle-orm";
 
 import {
   deleteTuples,
@@ -23,6 +30,7 @@ import {
   attachments,
   calendarFeedToken,
   labels,
+  notificationDigestQueue,
   productProjectGrant,
   projectColumns,
   projectLabels,
@@ -32,6 +40,7 @@ import {
   webhookDelivery,
   webhookEndpoint,
 } from "lib/db/schema";
+import { errorSummary } from "lib/idp/errorSummary";
 import { s3 } from "lib/media/s3Client";
 import { runaIndexes, search } from "lib/search/client";
 
@@ -41,16 +50,50 @@ import type * as schema from "lib/db/schema";
 
 type Database = NodePgDatabase<typeof schema>;
 
+/** Reason on the settings tombstone of a workspace whose purge is unfinished */
+export const PURGE_PENDING_REASON = "purge_pending";
+
 /** Rows removed per table, keyed by table name */
 type WorkspaceRowsDeleted = Record<string, number>;
 
-/** What a workspace deletion removed */
+/** What a workspace's row deletion removed */
 export interface WorkspaceDeletion {
   /** Ids of the projects that were deleted (their tuples are removed too) */
   projectIds: string[];
   /** Rows removed per root table; cascades remove the rows under them */
   rows: WorkspaceRowsDeleted;
 }
+
+/**
+ * Tables keyed by `organization_id` that are deleted directly, in lock order.
+ * Everything else a workspace owns hangs off these by a cascading foreign key
+ * (a project takes its columns, tasks, comments, reactions, assignees,
+ * attachments, labels, links, media, preferences and feed tokens), except
+ * outbound webhook deliveries, which are keyed by endpoint and deleted first.
+ * `settings` comes last and is kept as the tombstone
+ */
+const WORKSPACE_TABLES = [
+  webhookEndpoint,
+  productProjectGrant,
+  calendarFeedToken,
+  notificationDigestQueue,
+  projects,
+  attachments,
+  projectMedia,
+  labels,
+  projectLabels,
+  projectColumns,
+  apiToken,
+] as const;
+
+/**
+ * Every table with an `organization_id` column the deletion covers. A guard
+ * test fails when the schema has one this list does not name
+ */
+export const PURGED_ORGANIZATION_TABLES: string[] = [
+  ...WORKSPACE_TABLES.map((table) => getTableName(table)),
+  getTableName(settings),
+];
 
 /** Postgres error codes worth retrying the whole transaction for */
 const RETRYABLE_CODES = new Set([
@@ -63,16 +106,11 @@ const RETRYABLE_CODES = new Set([
 const MAX_ATTEMPTS = 3;
 
 /**
- * Delete every row Runa keeps for a workspace, in one transaction.
- *
- * Runa's tables carry no foreign key to the organization (it lives in the
- * identity provider), so each table keyed by `organization_id` is deleted
- * directly and cascading foreign keys remove what hangs off it: a project
- * takes its columns, tasks, comments, reactions, assignees, attachments,
- * labels, links, media, preferences and feed tokens with it.
+ * Delete every row Runa keeps for a workspace, in one transaction, and leave
+ * its settings row as the purge tombstone.
  *
  * Locks are taken in one fixed order (the settings row first, as the
- * workspace's mutex, then the tables in the order listed below), so two
+ * workspace's mutex, then the tables in `WORKSPACE_TABLES` order), so two
  * deliveries of the same event serialize instead of deadlocking. A deadlock
  * with an unrelated writer (an account deletion cascading through the same
  * tasks) is retried.
@@ -100,6 +138,7 @@ export const deleteWorkspaceRows = async (
           .for("update");
 
         const rows: WorkspaceRowsDeleted = {};
+        let projectIds: string[] = [];
 
         const endpoints = tx
           .select({ id: webhookEndpoint.id })
@@ -113,88 +152,35 @@ export const deleteWorkspaceRows = async (
             .returning({ id: webhookDelivery.id })
         ).length;
 
-        rows.webhook_endpoint = (
-          await tx
-            .delete(webhookEndpoint)
-            .where(eq(webhookEndpoint.organizationId, organizationId))
-            .returning({ id: webhookEndpoint.id })
-        ).length;
+        for (const table of WORKSPACE_TABLES) {
+          const deleted = await tx
+            .delete(table)
+            .where(eq(table.organizationId, organizationId))
+            .returning({ id: table.id });
 
-        rows.product_project_grant = (
-          await tx
-            .delete(productProjectGrant)
-            .where(eq(productProjectGrant.organizationId, organizationId))
-            .returning({ id: productProjectGrant.id })
-        ).length;
+          rows[getTableName(table)] = deleted.length;
+          if (table === projects) projectIds = deleted.map((row) => row.id);
+        }
 
-        rows.calendar_feed_token = (
-          await tx
-            .delete(calendarFeedToken)
-            .where(eq(calendarFeedToken.organizationId, organizationId))
-            .returning({ id: calendarFeedToken.id })
-        ).length;
+        // The tombstone: created when the workspace never had settings, and
+        // re-marked pending when an earlier deletion only marked it
+        await tx
+          .insert(settings)
+          .values({
+            organizationId,
+            deletedAt: new Date(),
+            deletionReason: PURGE_PENDING_REASON,
+          })
+          .onConflictDoUpdate({
+            target: settings.organizationId,
+            set: {
+              deletedAt: sql`coalesce(${settings.deletedAt}, now())`,
+              deletionReason: PURGE_PENDING_REASON,
+              updatedAt: sql`now()`,
+            },
+          });
 
-        const deletedProjects = await tx
-          .delete(projects)
-          .where(eq(projects.organizationId, organizationId))
-          .returning({ id: projects.id });
-        rows.project = deletedProjects.length;
-
-        // The cascade from projects already removes these; anything left was
-        // keyed to the workspace without a surviving parent
-        rows.attachment = (
-          await tx
-            .delete(attachments)
-            .where(eq(attachments.organizationId, organizationId))
-            .returning({ id: attachments.id })
-        ).length;
-
-        rows.project_media = (
-          await tx
-            .delete(projectMedia)
-            .where(eq(projectMedia.organizationId, organizationId))
-            .returning({ id: projectMedia.id })
-        ).length;
-
-        rows.label = (
-          await tx
-            .delete(labels)
-            .where(eq(labels.organizationId, organizationId))
-            .returning({ id: labels.id })
-        ).length;
-
-        rows.project_label = (
-          await tx
-            .delete(projectLabels)
-            .where(eq(projectLabels.organizationId, organizationId))
-            .returning({ id: projectLabels.id })
-        ).length;
-
-        rows.project_column = (
-          await tx
-            .delete(projectColumns)
-            .where(eq(projectColumns.organizationId, organizationId))
-            .returning({ id: projectColumns.id })
-        ).length;
-
-        rows.api_token = (
-          await tx
-            .delete(apiToken)
-            .where(eq(apiToken.organizationId, organizationId))
-            .returning({ id: apiToken.id })
-        ).length;
-
-        rows.settings = (
-          await tx
-            .delete(settings)
-            .where(eq(settings.organizationId, organizationId))
-            .returning({ id: settings.id })
-        ).length;
-
-        return {
-          projectIds: deletedProjects.map((project) => project.id),
-          rows,
-        };
+        return { projectIds, rows };
       });
     } catch (err) {
       if (attempt >= MAX_ATTEMPTS || !RETRYABLE_CODES.has(postgresCode(err)))
@@ -212,15 +198,26 @@ const postgresCode = (err: unknown): string => {
   return typeof cause === "string" ? cause : "";
 };
 
-/** Pages of up to 1000 keys listed per delivery before handing over to a retry */
+/** Remove the tombstone once nothing of the workspace is left anywhere */
+const removeTombstone = (db: Database, organizationId: string) =>
+  db
+    .delete(settings)
+    .where(
+      and(
+        eq(settings.organizationId, organizationId),
+        eq(settings.deletionReason, PURGE_PENDING_REASON),
+      ),
+    );
+
+/** Pages of up to 1000 keys listed per pass before handing over to a retry */
 const MAX_LIST_PAGES = 100;
 
 /**
  * Delete every stored object of a workspace: attachments, their thumbnails,
  * and project avatars and backgrounds, all of which live under
  * `runa/<organizationId>/`. Throws when an object could not be deleted or more
- * remain than one pass covers, so the delivery fails and is retried; objects
- * already gone are not an error
+ * remain than one pass covers, so the purge is retried; objects already gone
+ * are not an error
  * @param organizationId - Identity provider organization id (validated by the caller)
  * @param client - S3 client, or null when object storage is not configured
  * @param bucket - Bucket the objects live in
@@ -279,15 +276,20 @@ export const deleteWorkspaceObjects = async (
 /** The subset of the search client a workspace deletion uses */
 type SearchIndexes = {
   index(name: string): {
-    deleteDocuments(query: { filter: string }): Promise<unknown>;
+    deleteDocuments(query: { filter: string }): Promise<{ taskUid: number }>;
   };
+  waitForTask(taskUid: number, timeoutMs?: number): Promise<{ status: string }>;
 };
 
+/** How long to wait for search to finish each deletion */
+const SEARCH_TASK_TIMEOUT_MS = 10_000;
+
 /**
- * Delete a workspace's projects, tasks and comments from search. Reconciling
- * the index only ever adds documents, so without this they would stay
- * searchable. By filter rather than by id, so a retry after the rows are gone
- * still finds them
+ * Delete a workspace's projects, tasks and comments from search, and wait for
+ * search to finish each deletion. Reconciling the index only ever adds
+ * documents, so without this they would stay searchable. By filter rather than
+ * by id, so a retry after the rows are gone still finds them. Throws when a
+ * deletion fails or does not finish in time, so the purge is retried
  * @param organizationId - Identity provider organization id (validated by the caller)
  * @param client - Search client, or null when search is not configured
  */
@@ -304,7 +306,14 @@ export const deleteWorkspaceSearchDocuments = async (
     runaIndexes.tasks,
     runaIndexes.comments,
   ]) {
-    await client.index(name).deleteDocuments({ filter });
+    const { taskUid } = await client.index(name).deleteDocuments({ filter });
+    const task = await client.waitForTask(taskUid, SEARCH_TASK_TIMEOUT_MS);
+
+    if (task.status !== "succeeded") {
+      throw new Error("search documents not deleted", {
+        cause: { code: task.status },
+      });
+    }
   }
 };
 
@@ -312,28 +321,37 @@ export const deleteWorkspaceSearchDocuments = async (
 const TUPLE_BATCH = 100;
 
 /**
- * Remove the workspace to project tuples of deleted projects. A failure is
- * queued for durable retry (the rows are already gone, so there is nothing to
- * roll back), never thrown
+ * Remove the workspace's tuples: its organization to workspace link and the
+ * workspace to project link of each deleted project. A failure is queued for
+ * durable retry (the rows are already gone, so there is nothing to roll
+ * back), never thrown
  * @param organizationId - Identity provider organization id
  * @param projectIds - Ids of the deleted projects
  */
-const deleteWorkspaceProjectTuples = async (
+const deleteWorkspaceTuples = async (
   organizationId: string,
   projectIds: string[],
 ): Promise<void> => {
-  for (let i = 0; i < projectIds.length; i += TUPLE_BATCH) {
-    const tuples = projectIds.slice(i, i + TUPLE_BATCH).map((projectId) => ({
+  const tuples = [
+    {
+      user: `organization:${organizationId}`,
+      relation: "organization",
+      object: `workspace:${organizationId}`,
+    },
+    ...projectIds.map((projectId) => ({
       user: `workspace:${organizationId}`,
       relation: "workspace",
       object: `project:${projectId}`,
-    }));
+    })),
+  ];
 
-    const result = await deleteTuples(tuples);
+  for (let i = 0; i < tuples.length; i += TUPLE_BATCH) {
+    const batch = tuples.slice(i, i + TUPLE_BATCH);
+    const result = await deleteTuples(batch);
 
     // Best-effort mode queues the failure itself
     if (!result.success && isTransactionalSyncMode()) {
-      await enqueueWardenSync("delete", tuples, result.error);
+      await enqueueWardenSync("delete", batch, result.error);
     }
   }
 };
@@ -345,24 +363,129 @@ export interface WorkspaceDeletionResult {
   objects: number;
 }
 
+/** Storage and search steps, replaceable in tests */
+export interface WorkspaceDeletionSteps {
+  deleteObjects?: (organizationId: string) => Promise<number>;
+  deleteSearchDocuments?: (organizationId: string) => Promise<void>;
+}
+
 /**
  * Delete everything Runa keeps for a workspace: its rows (see
- * `deleteWorkspaceRows`), then its project tuples, stored objects and search
- * documents. Throws when objects or search documents could not be removed so
- * the caller retries; a retry deletes no rows and picks up where it stopped
+ * `deleteWorkspaceRows`), its tuples, stored objects and search documents,
+ * then its tombstone. Throws when objects or search documents could not be
+ * removed; the tombstone then stays, so a redelivery or the sweep retries
  * @param db - Database to delete from
  * @param organizationId - Identity provider organization id, already validated
+ * @param steps - Storage and search steps (defaults to the configured clients)
  */
 export const deleteWorkspace = async (
   db: Database,
   organizationId: string,
+  {
+    deleteObjects = deleteWorkspaceObjects,
+    deleteSearchDocuments = deleteWorkspaceSearchDocuments,
+  }: WorkspaceDeletionSteps = {},
 ): Promise<WorkspaceDeletionResult> => {
   const { projectIds, rows } = await deleteWorkspaceRows(db, organizationId);
 
-  await deleteWorkspaceProjectTuples(organizationId, projectIds);
+  // Only on the pass that deleted the workspace: a repeat would ask the
+  // authorization store to delete tuples that are already gone
+  const deletedAny = Object.values(rows).some((count) => count > 0);
+  if (deletedAny) await deleteWorkspaceTuples(organizationId, projectIds);
 
-  const objects = await deleteWorkspaceObjects(organizationId);
-  await deleteWorkspaceSearchDocuments(organizationId);
+  const objects = await deleteObjects(organizationId);
+  await deleteSearchDocuments(organizationId);
+
+  await removeTombstone(db, organizationId);
 
   return { rows, projects: projectIds.length, objects };
+};
+
+/** How long a tombstone is left to the delivery that wrote it before the sweep takes it */
+const PURGE_LEASE_MS = 10 * 60 * 1000;
+
+/** Workspaces finished per sweep pass */
+const PURGE_SWEEP_BATCH = 10;
+
+/**
+ * Finish workspace purges whose objects or search documents could not be
+ * removed when the workspace was deleted. Claims a bounded batch of
+ * tombstones not touched for the lease (bumping `updated_at`, so another
+ * replica's pass skips them), then runs the full deletion for each. A failure
+ * is logged and retried on a later pass
+ * @param db - Database to sweep
+ * @param steps - Storage and search steps (defaults to the configured clients)
+ * @returns Number of workspaces finished
+ */
+export const sweepPendingWorkspacePurges = async (
+  db: Database,
+  steps: WorkspaceDeletionSteps = {},
+  { now = Date.now(), limit = PURGE_SWEEP_BATCH } = {},
+): Promise<number> => {
+  const staleBefore = new Date(now - PURGE_LEASE_MS).toISOString();
+
+  const due = db
+    .select({ id: settings.id })
+    .from(settings)
+    .where(
+      and(
+        eq(settings.deletionReason, PURGE_PENDING_REASON),
+        lt(settings.updatedAt, staleBefore),
+      ),
+    )
+    .limit(limit)
+    .for("update", { skipLocked: true });
+
+  const claimed = await db
+    .update(settings)
+    .set({ updatedAt: sql`now()` })
+    .where(inArray(settings.id, due))
+    .returning({ organizationId: settings.organizationId });
+
+  let finished = 0;
+
+  for (const { organizationId } of claimed) {
+    try {
+      await deleteWorkspace(db, organizationId, steps);
+      finished++;
+    } catch (err) {
+      console.warn(
+        `[Workspace purge] Could not finish ${organizationId}, will retry:`,
+        errorSummary(err),
+      );
+    }
+  }
+
+  return finished;
+};
+
+/** How often the purge sweep runs */
+const PURGE_SWEEP_INTERVAL_MS = 15 * 60 * 1000;
+
+/**
+ * Run the purge sweep now and then on an interval, in process. Every replica
+ * runs it; claims keep two passes off the same workspace. The timer never
+ * holds the process open
+ * @returns A function that stops the sweep
+ */
+export const startWorkspacePurgeSweep = (
+  sweep: () => Promise<number>,
+  intervalMs: number = PURGE_SWEEP_INTERVAL_MS,
+): (() => void) => {
+  const run = () =>
+    sweep()
+      .then((finished) => {
+        if (finished > 0)
+          // biome-ignore lint/suspicious/noConsole: sweep logging
+          console.log(`[Workspace purge] Finished ${finished} workspace(s)`);
+      })
+      .catch((err) =>
+        console.warn("[Workspace purge] Sweep failed:", errorSummary(err)),
+      );
+
+  void run();
+  const timer = setInterval(run, intervalMs);
+  timer.unref?.();
+
+  return () => clearInterval(timer);
 };

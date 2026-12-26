@@ -100,33 +100,60 @@ describe("deleteWorkspaceObjects", () => {
 });
 
 describe("deleteWorkspaceSearchDocuments", () => {
-  test("deletes the workspace's documents from every index by filter", async () => {
+  /** A search client whose deletion tasks finish with the given status */
+  const fakeSearch = (status = "succeeded") => {
     const calls: [string, unknown][] = [];
+    const waited: number[] = [];
+    let uid = 0;
     const client = {
       index: (name: string) => ({
-        deleteDocuments: async (query: unknown) => {
+        deleteDocuments: async (query: { filter: string }) => {
           calls.push([name, query]);
+          return { taskUid: ++uid };
         },
       }),
+      waitForTask: async (taskUid: number) => {
+        waited.push(taskUid);
+        return { status };
+      },
     };
+    return { client, calls, waited };
+  };
+
+  test("deletes the workspace's documents from every index and waits for each", async () => {
+    const { client, calls, waited } = fakeSearch();
 
     await deleteWorkspaceSearchDocuments(ORG, client);
 
-    expect(calls.map(([name]) => name)).toHaveLength(3);
+    expect(calls).toHaveLength(3);
     for (const [, query] of calls) {
       expect(query).toEqual({ filter: `organization_id = "${ORG}"` });
     }
+    expect(waited).toEqual([1, 2, 3]);
   });
 
-  test("throws when search refuses, so the delivery is retried", async () => {
+  test("throws when a deletion task fails, so the purge is retried", async () => {
+    const { client } = fakeSearch("failed");
+
+    await expect(deleteWorkspaceSearchDocuments(ORG, client)).rejects.toThrow(
+      "search documents not deleted",
+    );
+  });
+
+  test("throws when search refuses the deletion", async () => {
     const client = {
       index: () => ({
-        deleteDocuments: async () => {
+        deleteDocuments: async (): Promise<{ taskUid: number }> => {
           throw new Error("unavailable");
         },
       }),
+      waitForTask: async () => ({ status: "succeeded" }),
     };
 
     await expect(deleteWorkspaceSearchDocuments(ORG, client)).rejects.toThrow();
+  });
+
+  test("does nothing without search", async () => {
+    await deleteWorkspaceSearchDocuments(ORG, null);
   });
 });

@@ -108,7 +108,12 @@ const notifyOnAssign = (): PlanWrapperFn =>
                 if (preference?.taskAssignedCadence === "digest") {
                   // batch into the recipient's next digest window
                   const item = resolveAssignmentDigestItem(resolveInput);
-                  if (item) await enqueueAssignmentDigest(userId, item);
+                  if (item)
+                    await enqueueAssignmentDigest(
+                      userId,
+                      item,
+                      task.project.organizationId,
+                    );
                 } else {
                   // default: send immediately
                   const email = resolveAssignmentEmail(resolveInput);
