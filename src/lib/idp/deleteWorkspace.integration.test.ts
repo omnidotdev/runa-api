@@ -1,0 +1,339 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomBytes, randomUUID } from "node:crypto";
+
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { Pool } from "pg";
+
+import * as schema from "lib/db/schema";
+import { deleteWorkspaceRows } from "./deleteWorkspace";
+
+/**
+ * Workspace deletion against a real, migrated Postgres, the way production
+ * runs it: outside a GraphQL request, as a login role that is not a
+ * superuser. Every kind of workspace row is seeded for a doomed workspace and
+ * a bystander; the doomed one must disappear completely and the bystander
+ * must not lose a row. Then row-level security is forced on, to prove a
+ * policy can never turn the deletion into a silent no-op.
+ *
+ * Runs in a fresh database it creates (and drops) through the Postgres at
+ * `DELETION_TEST_DATABASE_URL`, connected as a role that may create databases
+ * and roles. Skipped when the variable is unset
+ */
+const ADMIN_URL = process.env.DELETION_TEST_DATABASE_URL;
+
+const DATABASE = `runa_deletion_${randomBytes(4).toString("hex")}`;
+const ROLE = `runa_deletion_${randomBytes(4).toString("hex")}`;
+const PASSWORD = randomUUID();
+
+const DOOMED = `org-doomed-${randomUUID()}`;
+const BYSTANDER = `org-bystander-${randomUUID()}`;
+
+/** Tables keyed by the workspace, and tables reached only through a parent */
+const COUNTED = {
+  byOrganization: [
+    "api_token",
+    "attachment",
+    "calendar_feed_token",
+    "label",
+    "product_project_grant",
+    "project",
+    "project_column",
+    "project_label",
+    "project_media",
+    "settings",
+    "webhook_endpoint",
+  ],
+  byProject: [
+    "column",
+    "project_link",
+    "project_project_label",
+    "user_preference",
+  ],
+  byTask: ["assignee", "post", "task_label", "product_task_request"],
+} as const;
+
+const urlFor = (base: string, database: string, user?: string) => {
+  const url = new URL(base);
+  url.pathname = `/${database}`;
+  if (user) {
+    url.username = user;
+    url.password = PASSWORD;
+  }
+  return url.toString();
+};
+
+describe.skipIf(!ADMIN_URL)("workspace deletion against Postgres", () => {
+  let server: Pool;
+  let admin: Pool;
+  let app: Pool;
+  let appDb: Parameters<typeof deleteWorkspaceRows>[0];
+
+  /** Rows of a workspace in a table, counted as the admin (bypasses RLS) */
+  const count = async (table: string, organizationId: string) => {
+    const where = (COUNTED.byOrganization as readonly string[]).includes(table)
+      ? `organization_id = $1`
+      : (COUNTED.byProject as readonly string[]).includes(table)
+        ? `project_id in (select id from project where organization_id = $1)`
+        : `task_id in (select t.id from task t join project p on p.id = t.project_id where p.organization_id = $1)`;
+    const { rows } = await admin.query(
+      `select count(*)::int as n from "${table}" where ${where}`,
+      [organizationId],
+    );
+    return rows[0].n as number;
+  };
+
+  const allTables = [
+    ...COUNTED.byOrganization,
+    ...COUNTED.byProject,
+    ...COUNTED.byTask,
+  ];
+
+  const countAll = async (organizationId: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        allTables.map(
+          async (table) => [table, await count(table, organizationId)] as const,
+        ),
+      ),
+    );
+
+  /** Seed one row in every kind of workspace table */
+  const seed = async (organizationId: string, userId: string) => {
+    const db = drizzle({ client: admin, schema, casing: "snake_case" });
+
+    await db.insert(schema.settings).values({ organizationId });
+    const [status] = await db
+      .insert(schema.projectColumns)
+      .values({ title: "Planned", organizationId, index: "a0" })
+      .returning();
+    const [project] = await db
+      .insert(schema.projects)
+      .values({
+        name: "Doomed",
+        prefix: "DM",
+        slug: `p-${randomUUID()}`,
+        organizationId,
+        projectColumnId: status!.id,
+        columnIndex: "a0",
+      })
+      .returning();
+    const projectId = project!.id;
+    const [column] = await db
+      .insert(schema.columns)
+      .values({ title: "Todo", projectId, index: "a0" })
+      .returning();
+    const [task] = await db
+      .insert(schema.tasks)
+      .values({
+        content: "Task",
+        description: "",
+        authorId: userId,
+        projectId,
+        columnId: column!.id,
+        columnIndex: "a0",
+      })
+      .returning();
+    const taskId = task!.id;
+    const [post] = await db
+      .insert(schema.posts)
+      .values({ description: "Comment", authorId: userId, taskId })
+      .returning();
+    await db
+      .insert(schema.emojis)
+      .values({ emoji: "+1", postId: post!.id, userId });
+    await db.insert(schema.assignees).values({ taskId, userId });
+    const [projectLabel] = await db
+      .insert(schema.labels)
+      .values({ name: "Bug", color: "red", projectId })
+      .returning();
+    await db
+      .insert(schema.labels)
+      .values({ name: "Org", color: "blue", organizationId });
+    await db
+      .insert(schema.taskLabels)
+      .values({ taskId, labelId: projectLabel!.id });
+    await db.insert(schema.attachments).values({
+      taskId,
+      authorId: userId,
+      organizationId,
+      filename: "a.png",
+      mimeType: "image/png",
+      fileSize: 1,
+      kind: "image",
+      storageKey: `runa/${organizationId}/${taskId}/a.png`,
+      url: `/api/attachments/file/runa/${organizationId}/${taskId}/a.png`,
+    });
+    await db.insert(schema.projectMedia).values({
+      projectId,
+      organizationId,
+      slot: "avatar",
+      storageKey: `runa/${organizationId}/avatars/${randomUUID()}.png`,
+      fileSize: 1,
+    });
+    await db
+      .insert(schema.projectLinks)
+      .values({ projectId, url: "https://example.com" });
+    const [workspaceLabel] = await db
+      .insert(schema.projectLabels)
+      .values({ name: "Team", color: "green", organizationId })
+      .returning();
+    await db
+      .insert(schema.projectProjectLabels)
+      .values({ projectId, projectLabelId: workspaceLabel!.id });
+    await db.insert(schema.userPreferences).values({ userId, projectId });
+    await db.insert(schema.calendarFeedToken).values({
+      organizationId,
+      projectId,
+      tokenHash: randomUUID(),
+      createdBy: randomUUID(),
+    });
+    const [grant] = await db
+      .insert(schema.productProjectGrant)
+      .values({
+        organizationId,
+        projectId,
+        columnId: column!.id,
+        product: "halcyon",
+        grantedBy: randomUUID(),
+      })
+      .returning();
+    await db
+      .insert(schema.productTaskRequest)
+      .values({ grantId: grant!.id, idempotencyKey: randomUUID(), taskId });
+    const [endpoint] = await db
+      .insert(schema.webhookEndpoint)
+      .values({
+        organizationId,
+        url: "https://example.com/hook",
+        secret: "secret",
+        createdBy: randomUUID(),
+      })
+      .returning();
+    await db.insert(schema.webhookDelivery).values({
+      endpointId: endpoint!.id,
+      eventId: randomUUID(),
+      eventType: "runa.task.updated",
+      payload: "{}",
+    });
+    await db.insert(schema.apiToken).values({
+      organizationId,
+      name: "CI",
+      tokenHash: randomUUID(),
+      scopes: ["task:read"],
+      createdBy: randomUUID(),
+    });
+
+    return { endpointId: endpoint!.id };
+  };
+
+  let userId: string;
+  let doomedEndpoint: string;
+
+  beforeAll(async () => {
+    server = new Pool({ connectionString: ADMIN_URL });
+    await server.query(`create database ${DATABASE}`);
+
+    admin = new Pool({ connectionString: urlFor(ADMIN_URL!, DATABASE) });
+    await migrate(drizzle(admin), {
+      migrationsFolder: "src/generated/drizzle",
+    });
+
+    await admin.query(`create role ${ROLE} login password '${PASSWORD}'`);
+    await admin.query(`grant usage on schema public to ${ROLE}`);
+    await admin.query(
+      `grant select, insert, update, delete on all tables in schema public to ${ROLE}`,
+    );
+
+    const [user] = await drizzle({
+      client: admin,
+      schema,
+      casing: "snake_case",
+    })
+      .insert(schema.users)
+      .values({
+        identityProviderId: randomUUID(),
+        name: "Member",
+        email: `${randomUUID()}@example.com`,
+      })
+      .returning();
+    userId = user!.id;
+
+    ({ endpointId: doomedEndpoint } = await seed(DOOMED, userId));
+    await seed(BYSTANDER, userId);
+
+    app = new Pool({ connectionString: urlFor(ADMIN_URL!, DATABASE, ROLE) });
+    appDb = drizzle({ client: app, schema, casing: "snake_case" });
+  });
+
+  afterAll(async () => {
+    await app?.end();
+    await admin?.end();
+    await server?.query(`drop database if exists ${DATABASE} with (force)`);
+    await server?.query(`drop role if exists ${ROLE}`);
+    await server?.end();
+  });
+
+  test("refuses, rather than silently deleting nothing, when row-level security filters the rows", async () => {
+    await admin.query(`alter table project enable row level security`);
+    await admin.query(`alter table project force row level security`);
+    await admin.query(
+      `create policy project_scoped on project using (organization_id = current_setting('runa.organization_id', true))`,
+    );
+
+    try {
+      // Without the guard the policy hides every row: zero rows, no error
+      const silent = await app.query(
+        `delete from project where organization_id = $1`,
+        [DOOMED],
+      );
+      expect(silent.rowCount).toBe(0);
+
+      await expect(deleteWorkspaceRows(appDb, DOOMED)).rejects.toThrow();
+
+      // And the refused transaction left everything in place
+      expect(await count("project", DOOMED)).toBe(1);
+      expect(await count("settings", DOOMED)).toBe(1);
+    } finally {
+      await admin.query(`drop policy project_scoped on project`);
+      await admin.query(`alter table project no force row level security`);
+      await admin.query(`alter table project disable row level security`);
+    }
+  });
+
+  test("deletes every row of the workspace and none of another's", async () => {
+    const before = await countAll(DOOMED);
+    for (const table of allTables) expect(before[table]).toBeGreaterThan(0);
+
+    const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED);
+
+    expect(projectIds).toHaveLength(1);
+    expect(rows.project).toBe(1);
+    expect(rows.settings).toBe(1);
+
+    const after = await countAll(DOOMED);
+    for (const table of allTables) expect(after[table]).toBe(0);
+
+    const { rows: deliveries } = await admin.query(
+      `select count(*)::int as n from webhook_delivery where endpoint_id = $1`,
+      [doomedEndpoint],
+    );
+    expect(deliveries[0].n).toBe(0);
+
+    // The bystander keeps every row, and so does the member's account
+    const bystander = await countAll(BYSTANDER);
+    for (const table of allTables) expect(bystander[table]).toBe(before[table]);
+    const { rows: users } = await admin.query(
+      `select count(*)::int as n from "user" where id = $1`,
+      [userId],
+    );
+    expect(users[0].n).toBe(1);
+  });
+
+  test("is idempotent: a redelivery deletes nothing", async () => {
+    const { projectIds, rows } = await deleteWorkspaceRows(appDb, DOOMED);
+
+    expect(projectIds).toEqual([]);
+    for (const deleted of Object.values(rows)) expect(deleted).toBe(0);
+  });
+});

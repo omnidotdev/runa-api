@@ -56,13 +56,18 @@ const readerUserId = EXPORTABLE(
   [context, lambda],
 );
 
-/** SQL for the ids of projects the reader can see */
+/**
+ * SQL for the ids of projects the reader can see. A project of a deleted
+ * workspace is not visible, public or not: a deletion now removes the project
+ * outright, and this also covers workspaces deleted before that, whose
+ * settings row was only marked deleted and whose projects are still stored
+ */
 const visibleProjectIds = EXPORTABLE(
   (sql, listOfCodec, TYPES, readerOrgIds) =>
     // biome-ignore lint/suspicious/noExplicitAny: any resource's select step
     ($step: PgSelectStep<any>) => {
       const orgs = $step.placeholder(readerOrgIds(), listOfCodec(TYPES.text));
-      return sql`(select p.id from public.project p where p.organization_id = any(${orgs}) or p.is_public)`;
+      return sql`(select p.id from public.project p where (p.organization_id = any(${orgs}) or p.is_public) and not exists (select 1 from public.settings s where s.organization_id = p.organization_id and s.deleted_at is not null))`;
     },
   [sql, listOfCodec, TYPES, readerOrgIds],
 );
@@ -82,8 +87,9 @@ type SelectAuth = ($step: PgSelectStep<any>) => void;
 const projectAuth: SelectAuth = EXPORTABLE(
   (sql, listOfCodec, TYPES, readerOrgIds) => ($step) => {
     const orgs = $step.placeholder(readerOrgIds(), listOfCodec(TYPES.text));
+    // A deleted workspace's projects are never visible (see visibleProjectIds)
     $step.where(
-      sql`(${$step.alias}.organization_id = any(${orgs}) or ${$step.alias}.is_public)`,
+      sql`(${$step.alias}.organization_id = any(${orgs}) or ${$step.alias}.is_public) and not exists (select 1 from public.settings s where s.organization_id = ${$step.alias}.organization_id and s.deleted_at is not null)`,
     );
   },
   [sql, listOfCodec, TYPES, readerOrgIds],

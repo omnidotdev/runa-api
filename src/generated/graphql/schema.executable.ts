@@ -2958,7 +2958,7 @@ const readerOrgIds = () => lambda(context(), ctx => {
 });
 const visibleProjectIds = $step => {
   const orgs = $step.placeholder(readerOrgIds(), listOfCodec(TYPES.text));
-  return sql`(select p.id from public.project p where p.organization_id = any(${orgs}) or p.is_public)`;
+  return sql`(select p.id from public.project p where (p.organization_id = any(${orgs}) or p.is_public) and not exists (select 1 from public.settings s where s.organization_id = p.organization_id and s.deleted_at is not null))`;
 };
 const visibleTaskIds = $step => sql`(select t.id from public.task t where t.project_id in ${visibleProjectIds($step)})`;
 const key7 = $step => {
@@ -3307,7 +3307,7 @@ const project_resourceOptionsConfig = {
   uniques: projectUniques,
   selectAuth($step) {
     const orgs = $step.placeholder(readerOrgIds(), listOfCodec(TYPES.text));
-    $step.where(sql`(${$step.alias}.organization_id = any(${orgs}) or ${$step.alias}.is_public)`);
+    $step.where(sql`(${$step.alias}.organization_id = any(${orgs}) or ${$step.alias}.is_public) and not exists (select 1 from public.settings s where s.organization_id = ${$step.alias}.organization_id and s.deleted_at is not null)`);
   }
 };
 const project_columnUniques = [{

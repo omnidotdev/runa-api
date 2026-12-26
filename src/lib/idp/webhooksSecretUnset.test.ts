@@ -50,5 +50,6 @@ it("rejects an unsigned webhook with 503 and does not mutate settings", async ()
     where: eq(settings.organizationId, ORG),
   });
   // The org.deleted handler never ran, so the row is untouched
+  expect(row).toBeDefined();
   expect(row?.deletedAt).toBeNull();
 });
