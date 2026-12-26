@@ -6260,11 +6260,14 @@ const resourceEventWith = orgVia => orgVia === "project" ? {
     }
   }
 } : void 0;
-const buildAssocChange = (entity, action, name) => {
+const buildAssocChange = (entity, action, name, personId) => {
   if (!name) return [];
   if (entity === "assignee") return [{
     field: "assignees",
-    label: action === "created" ? `assigned ${name}` : `unassigned ${name}`
+    label: action === "created" ? `assigned ${name}` : `unassigned ${name}`,
+    ...(personId ? {
+      id: personId
+    } : {})
   }];
   return [{
     field: "labels",
@@ -6289,30 +6292,31 @@ const planWrapper4 = (plan, _, fieldArgs) => {
           },
           with: resourceEventWith("project")
         }),
-        assocRepo = db.query["users"];
+        assocRepo = db.query["users"],
+        assocColumns = {
+          name: !0,
+          identityProviderId: !0
+        };
       let assoc = assocId && assocRepo ? await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.id, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       }) : null;
       if (!assoc && assocId && assocRepo) assoc = await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.identityProviderId, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       });
-      const name = assoc?.name ?? null;
+      const name = assoc?.name ?? null,
+        personId = assoc?.identityProviderId ?? null;
       await events.emit(buildResourceEvent({
         entity: "assignee",
         action: "created",
         nameColumn: null,
         orgVia: "project"
-      }, taskId, row, observer, buildAssocChange("assignee", "created", name)));
+      }, taskId, row, observer, buildAssocChange("assignee", "created", name, personId)));
     } catch (error) {
       console.error(`[Events] Failed to emit assignee.created:`, error);
     }
@@ -7696,30 +7700,30 @@ const planWrapper33 = (plan, _, fieldArgs) => {
           },
           with: resourceEventWith("project")
         }),
-        assocRepo = db.query["labels"];
+        assocRepo = db.query["labels"],
+        assocColumns = {
+          name: !0
+        };
       let assoc = assocId && assocRepo ? await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.id, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       }) : null;
       if (!assoc && assocId && assocRepo && false) assoc = await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.identityProviderId, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       });
-      const name = assoc?.name ?? null;
+      const name = assoc?.name ?? null,
+        personId = assoc?.identityProviderId ?? null;
       await events.emit(buildResourceEvent({
         entity: "task_label",
         action: "created",
         nameColumn: null,
         orgVia: "project"
-      }, taskId, row, observer, buildAssocChange("task_label", "created", name)));
+      }, taskId, row, observer, buildAssocChange("task_label", "created", name, personId)));
     } catch (error) {
       console.error(`[Events] Failed to emit task_label.created:`, error);
     }
@@ -9195,30 +9199,31 @@ const planWrapper65 = (plan, _, fieldArgs) => {
           },
           with: resourceEventWith("project")
         }),
-        assocRepo = db.query["users"];
+        assocRepo = db.query["users"],
+        assocColumns = {
+          name: !0,
+          identityProviderId: !0
+        };
       let assoc = assocId && assocRepo ? await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.id, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       }) : null;
       if (!assoc && assocId && assocRepo) assoc = await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.identityProviderId, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       });
-      const name = assoc?.name ?? null;
+      const name = assoc?.name ?? null,
+        personId = assoc?.identityProviderId ?? null;
       await events.emit(buildResourceEvent({
         entity: "assignee",
         action: "deleted",
         nameColumn: null,
         orgVia: "project"
-      }, taskId, row, observer, buildAssocChange("assignee", "deleted", name)));
+      }, taskId, row, observer, buildAssocChange("assignee", "deleted", name, personId)));
     } catch (error) {
       console.error(`[Events] Failed to emit assignee.deleted:`, error);
     }
@@ -10230,30 +10235,30 @@ const planWrapper86 = (plan, _, fieldArgs) => {
           },
           with: resourceEventWith("project")
         }),
-        assocRepo = db.query["labels"];
+        assocRepo = db.query["labels"],
+        assocColumns = {
+          name: !0
+        };
       let assoc = assocId && assocRepo ? await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.id, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       }) : null;
       if (!assoc && assocId && assocRepo && false) assoc = await assocRepo.findFirst({
         where(fields, operators) {
           return operators.eq(fields.identityProviderId, assocId);
         },
-        columns: {
-          name: !0
-        }
+        columns: assocColumns
       });
-      const name = assoc?.name ?? null;
+      const name = assoc?.name ?? null,
+        personId = assoc?.identityProviderId ?? null;
       await events.emit(buildResourceEvent({
         entity: "task_label",
         action: "deleted",
         nameColumn: null,
         orgVia: "project"
-      }, taskId, row, observer, buildAssocChange("task_label", "deleted", name)));
+      }, taskId, row, observer, buildAssocChange("task_label", "deleted", name, personId)));
     } catch (error) {
       console.error(`[Events] Failed to emit task_label.deleted:`, error);
     }
