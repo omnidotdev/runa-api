@@ -18,7 +18,7 @@ const { dbPool } = await import("lib/db/db");
 const { settings } = await import("lib/db/schema");
 const { default: idpWebhook } = await import("./webhooks");
 
-// Scoping test for the organization.deleted handler: it soft-deletes the deleted
+// Scoping test for the organization.deleted handler: it deletes the deleted
 // org's settings row and must never touch another org's.
 const TARGET = "idp-test-org-deleted-target";
 const CONTROL = "idp-test-org-deleted-control";
@@ -65,16 +65,52 @@ const read = (organizationId: string) =>
     where: eq(settings.organizationId, organizationId),
   });
 
-it("soft-deletes the target org's settings and leaves other orgs untouched", async () => {
+it("deletes the target org's settings and leaves other orgs untouched", async () => {
   const res = await post(TARGET);
   expect(res.status).toBe(200);
 
-  const target = await read(TARGET);
-  const control = await read(CONTROL);
-
-  expect(target?.deletedAt).not.toBeNull();
+  expect(await read(TARGET)).toBeUndefined();
   // The other org's settings must be unaffected
+  const control = await read(CONTROL);
+  expect(control).toBeDefined();
   expect(control?.deletedAt).toBeNull();
+});
+
+it("is idempotent: a redelivery succeeds and deletes nothing more", async () => {
+  expect((await post(TARGET)).status).toBe(200);
+  expect((await post(TARGET)).status).toBe(200);
+
+  expect(await read(TARGET)).toBeUndefined();
+  expect(await read(CONTROL)).toBeDefined();
+});
+
+const postRaw = (rawBody: string) =>
+  idpWebhook.handle(
+    new Request("http://localhost/webhooks/idp", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-idp-signature": sign(rawBody),
+      },
+      body: rawBody,
+    }),
+  );
+
+it("answers a signed but malformed body with 400 and touches nothing", async () => {
+  expect((await postRaw("{not json")).status).toBe(400);
+  expect((await postRaw("null")).status).toBe(400);
+  expect(await read(TARGET)).toBeDefined();
+});
+
+it("refuses an organization.deleted that names no valid workspace with 400", async () => {
+  for (const organizationId of ["", "a/b", "x".repeat(129), 42]) {
+    const res = await postRaw(
+      JSON.stringify({ eventType: "organization.deleted", organizationId }),
+    );
+    expect(res.status).toBe(400);
+  }
+  expect(await read(TARGET)).toBeDefined();
+  expect(await read(CONTROL)).toBeDefined();
 });
 
 it("no-ops (200) for an org with no local settings", async () => {
@@ -86,6 +122,5 @@ it("rejects a forged signature with 401 and does not mutate settings", async () 
   const res = await post(TARGET, "0".repeat(64));
   expect(res.status).toBe(401);
 
-  const target = await read(TARGET);
-  expect(target?.deletedAt).toBeNull();
+  expect(await read(TARGET)).toBeDefined();
 });

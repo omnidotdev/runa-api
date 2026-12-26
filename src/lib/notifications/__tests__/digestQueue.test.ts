@@ -64,20 +64,26 @@ describe.skipIf(!DATABASE_URL)("digest queue", () => {
   });
 
   it("enqueues with a future send window", async () => {
-    await enqueueAssignmentDigest(userA, {
-      to: `${userA}@example.test`,
-      taskTitle: "Task",
-      taskDisplayKey: "API-2",
-      projectName: "Proj",
-      taskUrl: null,
-      manageUrl: null,
-    });
+    await enqueueAssignmentDigest(
+      userA,
+      {
+        to: `${userA}@example.test`,
+        taskTitle: "Task",
+        taskDisplayKey: "API-2",
+        projectName: "Proj",
+        taskUrl: null,
+        manageUrl: null,
+      },
+      "org-digest-a",
+    );
 
     const { rows } = await pool.query(
-      "SELECT send_after FROM notification_digest_queue WHERE user_id = $1",
+      "SELECT send_after, organization_id FROM notification_digest_queue WHERE user_id = $1",
       [userA],
     );
     expect(rows.length).toBe(1);
+    // kept so a deleted workspace's pending lines are removed with it
+    expect(rows[0].organization_id).toBe("org-digest-a");
     expect(new Date(rows[0].send_after as string).getTime()).toBeGreaterThan(
       Date.now(),
     );

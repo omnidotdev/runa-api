@@ -554,6 +554,13 @@
       "when": 1797487188711,
       "tag": "0078_quick_living_tribunal",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798318760015,
+      "tag": "0079_overconfident_blue_shield",
+      "breakpoints": true
     }
   ]
 }

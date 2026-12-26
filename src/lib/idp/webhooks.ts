@@ -2,8 +2,8 @@
  * IDP (Identity Provider) webhook handler.
  *
  * Receives organization lifecycle events from the IDP.
- * Handles soft-deletion of settings when organizations are deleted, and
- * revokes API tokens whose issuing access has ended.
+ * Deletes a workspace's data when its organization is deleted, and revokes
+ * API tokens whose issuing access has ended.
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -14,9 +14,11 @@ import { Elysia, t } from "elysia";
 import { invalidatePermissionCache } from "lib/authz";
 import { IDP_WEBHOOK_SECRET } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
-import { productProjectGrant, settings, users } from "lib/db/schema";
+import { users } from "lib/db/schema";
 import { checkOrganizationLimit } from "lib/entitlements";
 import { FEATURE_KEYS } from "lib/graphql/plugins/authorization/constants";
+import { deleteWorkspace } from "lib/idp/deleteWorkspace";
+import { errorSummary } from "lib/idp/errorSummary";
 import fetchMemberCounts from "lib/idp/memberCounts";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
 import {
@@ -104,41 +106,76 @@ const verifySignature = (
   }
 };
 
+/** Ids the identity provider issues; anything else is refused before touching data */
+const ENTITY_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+const isEntityId = (id: unknown): id is string =>
+  typeof id === "string" && ENTITY_ID.test(id);
+
 /**
  * IDP webhook receiver.
- * Receives organization lifecycle events from the identity provider.
+ * Receives organization lifecycle events from the identity provider. A
+ * delivery that fails while being handled is answered with a 500 so it is
+ * retried; every handler is idempotent, so a retry or duplicate is harmless
  */
 const idpWebhook = new Elysia({ prefix: "/webhooks" }).post(
   "/idp",
-  async ({ request, headers, set }) => {
+  async ({ body: rawBody, headers, set }) => {
     const signature = headers["x-idp-signature"];
     const eventType = headers["x-idp-event"];
 
+    // Fail closed: without a configured secret the caller cannot be
+    // authenticated, so reject rather than process an unverified webhook
+    if (!IDP_WEBHOOK_SECRET) {
+      console.warn(
+        "IDP_WEBHOOK_SECRET not set, rejecting unverifiable webhook",
+      );
+      set.status = 503;
+      return { error: "Webhook secret not configured" };
+    }
+
+    if (!signature) {
+      set.status = 401;
+      return { error: "Missing signature" };
+    }
+
+    if (
+      typeof rawBody !== "string" ||
+      !verifySignature(rawBody, signature, IDP_WEBHOOK_SECRET)
+    ) {
+      set.status = 401;
+      return { error: "Invalid signature" };
+    }
+
+    let body: IdpWebhookPayload;
     try {
-      const rawBody = await request.text();
+      body = JSON.parse(rawBody) as IdpWebhookPayload;
+    } catch {
+      set.status = 400;
+      return { error: "Invalid body" };
+    }
 
-      // Fail closed: without a configured secret the caller cannot be
-      // authenticated, so reject rather than process an unverified webhook
-      if (!IDP_WEBHOOK_SECRET) {
-        console.warn(
-          "IDP_WEBHOOK_SECRET not set, rejecting unverifiable webhook",
-        );
-        set.status = 503;
-        return { error: "Webhook secret not configured" };
-      }
+    if (typeof body !== "object" || body === null) {
+      set.status = 400;
+      return { error: "Invalid body" };
+    }
 
-      if (!signature) {
-        set.status = 401;
-        return { error: "Missing signature" };
-      }
+    // An event that names a workspace or account must name a real one: an id
+    // reaches deletions and storage prefixes
+    if (
+      body.eventType === "organization.deleted" &&
+      !isEntityId(body.organizationId)
+    ) {
+      set.status = 400;
+      return { error: "Invalid organizationId" };
+    }
 
-      if (!verifySignature(rawBody, signature, IDP_WEBHOOK_SECRET)) {
-        set.status = 401;
-        return { error: "Invalid signature" };
-      }
+    if (body.eventType === "user.deleted" && !isEntityId(body.userId)) {
+      set.status = 400;
+      return { error: "Invalid userId" };
+    }
 
-      const body = JSON.parse(rawBody) as IdpWebhookPayload;
-
+    try {
       // biome-ignore lint/suspicious/noConsole: webhook logging
       console.log(
         `IDP event received: ${body.eventType}${
@@ -182,12 +219,14 @@ const idpWebhook = new Elysia({ prefix: "/webhooks" }).post(
       set.status = 200;
       return { received: true };
     } catch (err) {
-      console.error("Error processing IDP webhook:", err);
+      console.error("Error processing IDP webhook:", errorSummary(err));
       set.status = 500;
       return { error: "Internal Server Error" };
     }
   },
   {
+    // The signature covers the exact bytes sent, so read them unparsed
+    parse: "text",
     headers: t.Object({
       "x-idp-signature": t.Optional(t.String()),
       "x-idp-event": t.Optional(t.String()),
@@ -207,61 +246,39 @@ async function handleOrganizationCreated(
 
 /**
  * Handle organization deleted event.
- * Revokes the workspace's API tokens and product grants (so no product files
- * another task there) and soft-deletes its settings record.
+ * Revokes the workspace's API tokens, then deletes everything Runa keeps for
+ * it (see `deleteWorkspace`): projects with their tasks, comments,
+ * attachments and the rest, statuses, labels, product grants, outbound
+ * webhooks, feed tokens, queued digests, tokens, tuples, stored objects and
+ * search documents. The event is final (sent only once the identity
+ * provider's own restore window has passed), so nothing is kept. If objects
+ * or search documents cannot be removed, the delivery fails and the
+ * workspace's settings tombstone stays for the purge sweep to finish
  */
 async function handleOrganizationDeleted(
   payload: OrganizationDeletedPayload,
 ): Promise<void> {
-  const { organizationId, deletedAt } = payload;
+  const { organizationId } = payload;
 
   const revoked = await revokeOrganizationApiTokens(organizationId);
-  if (revoked > 0) {
-    // biome-ignore lint/suspicious/noConsole: webhook logging
-    console.log(
-      `Revoked ${revoked} API token(s) of deleted org ${organizationId}`,
-    );
-  }
 
-  const disconnected = await dbPool
-    .delete(productProjectGrant)
-    .where(eq(productProjectGrant.organizationId, organizationId))
-    .returning({ id: productProjectGrant.id });
-  if (disconnected.length > 0) {
-    // biome-ignore lint/suspicious/noConsole: webhook logging
-    console.log(
-      `Removed ${disconnected.length} product grant(s) of deleted org ${organizationId}`,
-    );
-  }
+  // Throws when stored objects or search documents could not be removed, so
+  // the delivery is retried; the retry (or the purge sweep) deletes no rows
+  // and finishes the rest
+  const { rows, objects } = await deleteWorkspace(dbPool, organizationId);
 
-  try {
-    const result = await dbPool
-      .update(settings)
-      .set({
-        deletedAt: new Date(deletedAt),
-        deletionReason: "organization_deleted",
-      })
-      .where(eq(settings.organizationId, organizationId))
-      .returning({ id: settings.id });
-
-    if (result.length > 0) {
-      // biome-ignore lint/suspicious/noConsole: webhook logging
-      console.log(
-        `Soft-deleted settings ${result[0].id} (org ${organizationId} deleted)`,
-      );
-    } else {
-      // biome-ignore lint/suspicious/noConsole: webhook logging
-      console.log(
-        `No settings found for deleted org ${organizationId} (may not exist in this app)`,
-      );
-    }
-  } catch (err) {
-    console.error(
-      `Failed to soft-delete settings for org ${organizationId}:`,
-      err,
-    );
-    throw err;
-  }
+  // Receipt line: opaque ids and counts only
+  // biome-ignore lint/suspicious/noConsole: webhook logging
+  console.log(
+    JSON.stringify({
+      type: "idp_webhook_processed",
+      event: "organization.deleted",
+      organizationId,
+      tokensRevoked: revoked,
+      rowsDeleted: rows,
+      objectsDeleted: objects,
+    }),
+  );
 }
 
 /** Result from a handler that can block the action */
@@ -420,7 +437,10 @@ async function handleUserDeleted(payload: UserDeletedPayload): Promise<void> {
       );
     }
   } catch (err) {
-    console.error(`Failed to delete user for IDP user ${userId}:`, err);
+    console.error(
+      `Failed to delete user for IDP user ${userId}:`,
+      errorSummary(err),
+    );
     throw err;
   }
 }

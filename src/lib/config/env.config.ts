@@ -72,6 +72,11 @@ export const {
   HERALD_API_URL,
   HERALD_API_KEY,
   HERALD_FROM_EMAIL,
+  // Operator inbox for alerts (a deleted workspace whose purge keeps failing),
+  // sent through Herald (HERALD_API_URL, HERALD_API_KEY) from ALERT_EMAIL_FROM,
+  // or HERALD_FROM_EMAIL when unset. Unset = the stall is only logged
+  ALERT_EMAIL_TO,
+  ALERT_EMAIL_FROM,
   // Audit/activity feed (Chronicle). When unset, the task activity feed is empty.
   CHRONICLE_API_URL,
   // Chronicle service read key (limited to runa's events). Required with the URL
@@ -196,6 +201,10 @@ if (!SEE_LESS_API_URL)
 if (!isNotificationsEnabled)
   console.warn(
     "HERALD_API_URL/HERALD_API_KEY/HERALD_FROM_EMAIL not set, notification emails disabled (noop)",
+  );
+if (!ALERT_EMAIL_TO || !HERALD_API_URL || !HERALD_API_KEY)
+  console.warn(
+    "ALERT_EMAIL_TO/HERALD_API_URL/HERALD_API_KEY not set, stuck workspace purge alert emails disabled (logged only)",
   );
 if (!APP_BASE_URL)
   console.warn("APP_BASE_URL not set, task links in emails will be omitted");
