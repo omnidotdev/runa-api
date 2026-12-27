@@ -35,6 +35,7 @@ import {
   armorPlugin,
   authenticationPlugin,
   organizationsPlugin,
+  useSafeQueryErrors,
 } from "lib/graphql/plugins";
 import tokenScopeGatePlugin from "lib/graphql/plugins/tokenScopeGate.plugin";
 import {
@@ -43,6 +44,7 @@ import {
   sweepPendingWorkspacePurges,
 } from "lib/idp/deleteWorkspace";
 import idpWebhook from "lib/idp/webhooks";
+import safeYogaLogger from "lib/logging/safeYogaLogger";
 import {
   attachmentDeleteRoutes,
   attachmentServeRoutes,
@@ -235,6 +237,8 @@ async function startServer(): Promise<void> {
         schema,
         context: createGraphqlContext,
         graphiql: isDevEnv,
+        // without the messages of the errors it masks
+        logging: safeYogaLogger,
         plugins: [
           ...armorPlugin,
           authenticationPlugin,
@@ -244,6 +248,8 @@ async function startServer(): Promise<void> {
           tokenScopeGatePlugin,
           // disable GraphQL schema introspection in production to mitigate reverse engineering
           isProdEnv && useDisableIntrospection(),
+          // before the trace records errors
+          isProdEnv && useSafeQueryErrors(),
           isProdEnv &&
             // Record operation names and timing only: variables, results, the
             // document, and resolver args carry secrets and personal data. The global

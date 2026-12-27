@@ -18,6 +18,8 @@ const knipConfig: KnipConfig = {
     "src/instrumentation.ts",
     // Drizzle schema exports (relations, Select/Insert types) for ORM use
     "src/lib/db/schema/**",
+    // preloaded by path into the server under test
+    "src/__tests__/util/**",
   ],
   ignoreDependencies: [
     // OpenTelemetry deps used by instrumentation.ts (loaded via --import)

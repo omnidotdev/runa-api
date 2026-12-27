@@ -21,6 +21,7 @@ import { and, eq } from "drizzle-orm";
 
 import { dbPool, pgPool } from "lib/db/db";
 import { webhookDelivery, webhookEndpoint } from "lib/db/schema";
+import describeError from "lib/logging/describeError";
 import { buildWebhookRequest, nextRetryDelayMs } from "lib/webhooks/request";
 import {
   WEBHOOK_URL_POLICY,
@@ -98,7 +99,10 @@ export const enqueueWebhookDelivery = async (
       }));
     if (rows.length > 0) await dbPool.insert(webhookDelivery).values(rows);
   } catch (error) {
-    console.error("[Webhooks] Failed to enqueue delivery:", error);
+    console.error(
+      "[Webhooks] Failed to enqueue delivery:",
+      describeError(error),
+    );
   }
 };
 
