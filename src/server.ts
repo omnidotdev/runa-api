@@ -29,6 +29,7 @@ import {
 } from "lib/config/env.config";
 import { dbPool, pgPool } from "lib/db/db";
 import entitlementsWebhook from "lib/entitlements/webhooks";
+import errorHandler from "lib/errors/errorHandler";
 import createGraphqlContext from "lib/graphql/createGraphqlContext";
 import {
   armorPlugin,
@@ -200,6 +201,8 @@ async function startServer(): Promise<void> {
       }),
     },
   })
+    // Generic answer to unexpected errors, ahead of the rate limiter and routes
+    .use(errorHandler)
     .onAfterHandle(({ set }) => {
       set.headers["X-Content-Type-Options"] = "nosniff";
       set.headers["X-Frame-Options"] = "DENY";

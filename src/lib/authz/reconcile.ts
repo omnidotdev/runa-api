@@ -101,7 +101,11 @@ export async function fetchAllTuplesFromPDP(): Promise<TupleKey[]> {
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch tuples: ${response.status}`);
+      // The status tells a refused key from an outage in the log
+      throw Object.assign(
+        new Error(`Failed to fetch tuples: ${response.status}`),
+        { statusCode: response.status },
+      );
     }
 
     const data = (await response.json()) as {
@@ -208,7 +212,7 @@ export async function reconcileStructuralTuples(opts?: {
       if (result.success) {
         written += batch.length;
       } else {
-        errors.push(`Write failed: ${result.error}`);
+        errors.push(`Write failed for ${batch.length} tuple(s)`);
       }
     }
 
@@ -218,7 +222,7 @@ export async function reconcileStructuralTuples(opts?: {
       if (result.success) {
         deleted += batch.length;
       } else {
-        errors.push(`Delete failed: ${result.error}`);
+        errors.push(`Delete failed for ${batch.length} tuple(s)`);
       }
     }
   }

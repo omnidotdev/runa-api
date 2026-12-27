@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 import sharp from "sharp";
 
+import { isUuid } from "lib/accountExport/accountExportAuth";
 import { checkPermission } from "lib/authz";
 import { protectRoutes } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
@@ -65,6 +66,11 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
     }
     const { kind } = validation;
 
+    if (!isUuid(taskId)) {
+      set.status = 404;
+      return { error: "Task not found" };
+    }
+
     // Resolve the task and its owning org/project for authorization + scoping
     const [task] = await dbPool
       .select({
@@ -101,6 +107,11 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
     // an upload never attaches to a comment in another project or workspace
     let commentAuthorId: string | null = null;
     if (postId) {
+      if (!isUuid(postId)) {
+        set.status = 404;
+        return { error: "Comment not found" };
+      }
+
       const [post] = await dbPool
         .select({ taskId: posts.taskId, authorId: posts.authorId })
         .from(posts)
