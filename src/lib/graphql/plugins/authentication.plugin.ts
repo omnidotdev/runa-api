@@ -21,7 +21,9 @@ import {
   runaMcpServiceKey,
 } from "lib/config/env.config";
 import { users } from "lib/db/schema";
+import { isTokenRefused, sessionUnavailable } from "lib/graphql/sessionErrors";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
+import describeError from "lib/logging/describeError";
 
 import type { ResolveUserFn } from "@envelop/generic-auth";
 import type { UserInfoClaims } from "@omnidotdev/providers";
@@ -175,7 +177,10 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
         ),
       );
     } catch (err) {
-      console.error("[Auth] Organization provisioning failed:", err);
+      console.error(
+        "[Auth] Organization provisioning failed:",
+        describeError(err),
+      );
     }
 
     return user;
@@ -183,10 +188,15 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
     if (err instanceof AuthenticationError) {
       console.error(`[Auth] ${err.code}: ${err.message}`);
     } else {
-      console.error("[Auth] Unexpected error:", err);
+      console.error("[Auth] Unexpected error:", describeError(err));
     }
 
-    return null;
+    // A refused token reads as signed out. Anything else (the identity
+    // provider or the database failing) says nothing about the caller, so the
+    // request fails and their session is kept
+    if (isTokenRefused(err)) return null;
+
+    throw sessionUnavailable();
   }
 };
 
