@@ -100,7 +100,10 @@ const probeRoutes = new Elysia({ prefix: "/probe" })
   .get("/thrown-redirect", () => {
     throw redirect("/elsewhere");
   })
-  .post("/validated", () => "ok", { body: t.Object({ a: t.String() }) });
+  .post("/validated", () => "ok", { body: t.Object({ a: t.String() }) })
+  .post("/image", () => "ok", {
+    body: t.Object({ file: t.File({ type: "image/png" }) }),
+  });
 
 // Mounted as server.ts mounts them
 const app = new Elysia()
@@ -338,6 +341,30 @@ describe("any other unexpected error", () => {
   );
 });
 
+describe("a tuple read Warden refuses", () => {
+  test.each([401, 403, 503])(
+    "is logged with its status, %d",
+    async (status) => {
+      answerQueries([]);
+      const pdp = spyOn(globalThis, "fetch").mockImplementation(
+        (async () => new Response(PRIVATE_DETAIL, { status })) as never,
+      );
+
+      try {
+        const response = await call("GET", "/authz/drift");
+
+        expect(response.status).toBe(500);
+        expect(await response.json()).toEqual(GENERIC);
+        expect(loggedSummary().summary).toBe(
+          `[Error] GET /authz/drift: Error (statusCode=${status})`,
+        );
+      } finally {
+        pdp.mockRestore();
+      }
+    },
+  );
+});
+
 describe("an id that is not a UUID", () => {
   const cases: [string, string, string, (() => FormData)?][] = [
     [
@@ -484,6 +511,20 @@ describe("intended answers are unchanged", () => {
       type: "validation",
       on: "body",
     });
+  });
+
+  test("a file whose content is not its type is still a 422", async () => {
+    const form = new FormData();
+    form.append("file", new File(["text"], "a.png", { type: "image/png" }));
+
+    const response = await call("POST", "/probe/image", form);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      type: "validation",
+      on: "body",
+    });
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   test("a GraphQL error is still answered by GraphQL", async () => {

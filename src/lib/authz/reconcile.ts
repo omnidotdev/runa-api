@@ -101,7 +101,11 @@ export async function fetchAllTuplesFromPDP(): Promise<TupleKey[]> {
     );
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch tuples: ${response.status}`);
+      // The status tells a refused key from an outage in the log
+      throw Object.assign(
+        new Error(`Failed to fetch tuples: ${response.status}`),
+        { statusCode: response.status },
+      );
     }
 
     const data = (await response.json()) as {
