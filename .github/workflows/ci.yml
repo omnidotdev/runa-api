@@ -38,7 +38,7 @@ jobs:
     # integration tests run against a real Postgres, migrated to the current schema
     services:
       postgres:
-        image: postgres:18
+        image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: runa
@@ -52,6 +52,9 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/runa
+      # workspace deletion creates (and drops) its own database to force
+      # row-level security in, so it never alters the shared one
+      DELETION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

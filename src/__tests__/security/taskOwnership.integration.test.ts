@@ -375,11 +375,11 @@ describe("a task moves to another project only by its author or an admin", () =>
     expect((await taskRow(rowId))?.projectId).toBe(otherProjectId);
   });
 
-  test("the author can move their own task with an updateTask patch", async () => {
+  test("not even the author can move their task with an updateTask patch", async () => {
     const rowId = await seedTask(author.id);
 
-    expect((await patchToOtherProject(author, rowId)).errors).toBeUndefined();
-    expect((await taskRow(rowId))?.projectId).toBe(otherProjectId);
+    expectRefused(await patchToOtherProject(author, rowId));
+    expect((await taskRow(rowId))?.projectId).toBe(projectId);
   });
 
   test("another member cannot move the task to another project", async () => {

@@ -11,7 +11,7 @@
 
 import { dbPool, pgPool } from "lib/db/db";
 import { notificationDigestQueue } from "lib/db/schema";
-import { logSafeError } from "lib/logging/logSafeError";
+import describeError from "lib/logging/describeError";
 import { buildTasksAssignedDigestEmail } from "lib/notifications/templates/tasksAssignedDigest";
 import { notifications } from "lib/providers";
 
@@ -37,19 +37,25 @@ interface DigestPayload extends DigestTaskItem {
   manageUrl: string | null;
 }
 
-/** Queue an assignment for the recipient's next digest window. */
+/**
+ * Queue an assignment for the recipient's next digest window. The task's
+ * workspace is kept with the row so a deleted workspace's pending lines are
+ * removed with it
+ */
 export const enqueueAssignmentDigest = async (
   userId: string,
   payload: DigestPayload,
+  organizationId: string,
 ): Promise<void> => {
   try {
     await dbPool.insert(notificationDigestQueue).values({
       userId,
+      organizationId,
       payload,
       sendAfter: new Date(Date.now() + DIGEST_WINDOW_MS),
     });
   } catch (error) {
-    console.error("[Digest Queue] Failed to enqueue:", logSafeError(error));
+    console.error("[Digest Queue] Failed to enqueue:", describeError(error));
   }
 };
 

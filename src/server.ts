@@ -27,8 +27,9 @@ import {
   isDevEnv,
   isProdEnv,
 } from "lib/config/env.config";
-import { pgPool } from "lib/db/db";
+import { dbPool, pgPool } from "lib/db/db";
 import entitlementsWebhook from "lib/entitlements/webhooks";
+import errorHandler from "lib/errors/errorHandler";
 import createGraphqlContext from "lib/graphql/createGraphqlContext";
 import {
   armorPlugin,
@@ -37,8 +38,13 @@ import {
   useSafeQueryErrors,
 } from "lib/graphql/plugins";
 import tokenScopeGatePlugin from "lib/graphql/plugins/tokenScopeGate.plugin";
+import {
+  reportStalledWorkspacePurges,
+  startWorkspacePurgeSweep,
+  sweepPendingWorkspacePurges,
+} from "lib/idp/deleteWorkspace";
 import idpWebhook from "lib/idp/webhooks";
-import { safeYogaLogger } from "lib/logging/logSafeError";
+import safeYogaLogger from "lib/logging/safeYogaLogger";
 import {
   attachmentDeleteRoutes,
   attachmentServeRoutes,
@@ -49,6 +55,7 @@ import {
 import { MAX_UPLOAD_BYTES } from "lib/media/mediaConfig";
 import { createRateLimit } from "lib/middleware/rateLimit";
 import { startDigestPoller } from "lib/notifications/digestQueue";
+import productRoutes from "lib/products";
 import {
   SEARCH_RECONCILE_INTERVAL_MS,
   initializeSearchIndexes,
@@ -196,6 +203,8 @@ async function startServer(): Promise<void> {
       }),
     },
   })
+    // Generic answer to unexpected errors, ahead of the rate limiter and routes
+    .use(errorHandler)
     .onAfterHandle(({ set }) => {
       set.headers["X-Content-Type-Options"] = "nosniff";
       set.headers["X-Frame-Options"] = "DENY";
@@ -214,6 +223,9 @@ async function startServer(): Promise<void> {
     .use(idpWebhook)
     // "Download your data": Gatekeeper's service-key call, no user auth
     .use(accountExportRoutes)
+    // First-party products (Halcyon) filing tasks in a granted project:
+    // product service-key calls, never a user session
+    .use(productRoutes)
     .use(calendarFeedRoutes)
     .use(attachmentUploadRoutes)
     .use(attachmentDeleteRoutes)
@@ -225,8 +237,7 @@ async function startServer(): Promise<void> {
         schema,
         context: createGraphqlContext,
         graphiql: isDevEnv,
-        // Yoga logs the original of every error it masks, and a failed
-        // query's carries its parameters (a webhook secret, a user's email)
+        // without the messages of the errors it masks
         logging: safeYogaLogger,
         plugins: [
           ...armorPlugin,
@@ -237,8 +248,7 @@ async function startServer(): Promise<void> {
           tokenScopeGatePlugin,
           // disable GraphQL schema introspection in production to mitigate reverse engineering
           isProdEnv && useDisableIntrospection(),
-          // Before the trace records errors: a failed query's message carries
-          // the query's parameters (a webhook secret, a token hash)
+          // before the trace records errors
           isProdEnv && useSafeQueryErrors(),
           isProdEnv &&
             // Record operation names and timing only: variables, results, the
@@ -307,6 +317,15 @@ async function startServer(): Promise<void> {
   // Start the assignment-email digest poller (sends grouped emails for users
   // whose cadence is "digest"; no-ops when there is nothing due)
   startDigestPoller();
+
+  // Finish workspace purges whose stored objects or search documents could
+  // not be removed when the workspace was deleted (no-ops when none pending),
+  // and alert the operators about any still pending after a day
+  startWorkspacePurgeSweep(async () => {
+    const finished = await sweepPendingWorkspacePurges(dbPool);
+    await reportStalledWorkspacePurges(dbPool);
+    return finished;
+  });
 
   // Start the outbound webhook delivery poller (fans domain events out to
   // workspace-registered endpoints; no-ops when there is nothing due)

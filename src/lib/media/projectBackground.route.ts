@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 
+import { isUuid } from "lib/accountExport/accountExportAuth";
 import { checkPermission } from "lib/authz";
 import { protectRoutes } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
@@ -28,7 +29,7 @@ import {
   FEATURE_KEYS,
   billingBypassOrgIds,
 } from "lib/graphql/plugins/authorization/constants";
-import { moderateImage } from "lib/moderation/image";
+import { imageRefusal, moderateImage } from "lib/moderation/image";
 import { storage } from "lib/providers";
 import { makeProjectLqip } from "./lqip";
 import {
@@ -81,6 +82,11 @@ const projectBackgroundRoutes = new Elysia({ prefix: "/api/projects" }).post(
     if (validation.kind !== "image") {
       set.status = 415;
       return { error: "Background must be an image" };
+    }
+
+    if (!isUuid(projectId)) {
+      set.status = 404;
+      return { error: "Project not found" };
     }
 
     // Resolve the project's owning org for authorization + scoping
@@ -151,10 +157,10 @@ const projectBackgroundRoutes = new Elysia({ prefix: "/api/projects" }).post(
 
     // Screen the background through See Less before storing. A hard "block"
     // verdict rejects the upload; lesser verdicts pass. Fails open
-    const { verdict } = await moderateImage(buffer, file.type);
-    if (verdict === "block") {
-      set.status = 422;
-      return { error: "Image rejected by content moderation" };
+    const refusal = imageRefusal(await moderateImage(buffer, file.type));
+    if (refusal) {
+      set.status = refusal.status;
+      return { code: refusal.code, error: refusal.error };
     }
 
     const extension = extensionForMimeType(file.type);

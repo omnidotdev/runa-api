@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 import sharp from "sharp";
 
+import { isUuid } from "lib/accountExport/accountExportAuth";
 import { checkPermission } from "lib/authz";
 import { protectRoutes } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
@@ -26,7 +27,7 @@ import {
   FEATURE_KEYS,
   billingBypassOrgIds,
 } from "lib/graphql/plugins/authorization/constants";
-import { moderateImage } from "lib/moderation/image";
+import { imageRefusal, moderateImage } from "lib/moderation/image";
 import { events, storage } from "lib/providers";
 import { extensionForMimeType, validateUpload } from "./mediaConfig";
 import { getOrganizationStorageBytes } from "./storageUsage";
@@ -65,6 +66,11 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
     }
     const { kind } = validation;
 
+    if (!isUuid(taskId)) {
+      set.status = 404;
+      return { error: "Task not found" };
+    }
+
     // Resolve the task and its owning org/project for authorization + scoping
     const [task] = await dbPool
       .select({
@@ -101,6 +107,11 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
     // an upload never attaches to a comment in another project or workspace
     let commentAuthorId: string | null = null;
     if (postId) {
+      if (!isUuid(postId)) {
+        set.status = 404;
+        return { error: "Comment not found" };
+      }
+
       const [post] = await dbPool
         .select({ taskId: posts.taskId, authorId: posts.authorId })
         .from(posts)
@@ -175,10 +186,10 @@ const attachmentUploadRoutes = new Elysia({ prefix: "/api/attachments" }).post(
     // Screen images through See Less before processing or storing. A hard
     // "block" verdict rejects the upload; lesser verdicts pass. Fails open
     if (kind === "image") {
-      const { verdict } = await moderateImage(buffer, file.type);
-      if (verdict === "block") {
-        set.status = 422;
-        return { error: "Image rejected by content moderation" };
+      const refusal = imageRefusal(await moderateImage(buffer, file.type));
+      if (refusal) {
+        set.status = refusal.status;
+        return { code: refusal.code, error: refusal.error };
       }
     }
 

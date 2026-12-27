@@ -134,8 +134,11 @@ const MoveTaskPlugin = makeExtendSchemaPlugin(() => ({
                 ]);
                 if (!okSource || !okTarget) throw new Error("Unauthorized");
 
+                // The helper locks the task and refuses the move if it has
+                // left the project checked above in the meantime
                 return moveTask(pgPool, {
                   taskId: input.taskId,
+                  expectedSourceProjectId: sourceProjectId,
                   targetProjectId: input.projectId,
                   targetColumnId: input.columnId,
                 });

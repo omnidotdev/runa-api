@@ -114,6 +114,7 @@ function recordBillingAccount(
  * Prevents hard failures for orgs that haven't been provisioned in Aether.
  */
 const DEFAULT_LIMITS: Record<string, Record<string, number>> = {
+  // catalog-snapshot: runa max_projects max_tasks max_columns max_labels max_assignees max_members max_admins max_attachment_bytes max_storage_bytes (omni-api planConfigs.ts)
   max_projects: { free: 5 },
   max_tasks: { free: 1500 },
   max_columns: { free: 10 },

@@ -1,0 +1,2 @@
+ALTER TABLE "notification_digest_queue" ADD COLUMN "organization_id" text;--> statement-breakpoint
+CREATE INDEX "notification_digest_queue_organization_id_idx" ON "notification_digest_queue" USING btree ("organization_id");

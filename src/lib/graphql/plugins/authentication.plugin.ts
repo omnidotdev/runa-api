@@ -1,54 +1,74 @@
 import { useGenericAuth } from "@envelop/generic-auth";
-import {
-  extractOrgClaims,
-  verifyAccessToken as verifyJwksToken,
-} from "@omnidotdev/providers";
+import { extractOrgClaims } from "@omnidotdev/providers";
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import {
   AuthenticationError,
-  createAuthQueryClient,
   createGetOrganizationClaimsFromCache,
   extractBearerToken,
   isIntrospectionQuery,
+  isJwtFormat,
 } from "@omnidotdev/providers/graphql";
 import { eq } from "drizzle-orm";
 
-import { fetchWithOutageGrace } from "lib/auth/userInfoOutage";
 import {
-  AUTH_BASE_URL,
-  enforceGatekeeperAudience,
-  gatekeeperAudiences,
+  authQueryClient,
+  getGatekeeperVerifiers,
+  isRunaMcpRequest,
+} from "lib/auth/verifiers";
+import {
   isDevEnv,
   protectRoutes,
+  runaMcpServiceKey,
 } from "lib/config/env.config";
 import { users } from "lib/db/schema";
+import { isTokenRefused, sessionUnavailable } from "lib/graphql/sessionErrors";
 import { ensureOrganizationProvisioned } from "lib/idp/provisionOrganization";
-import { logSafeError } from "lib/logging/logSafeError";
+import describeError from "lib/logging/describeError";
 
 import type { ResolveUserFn } from "@envelop/generic-auth";
 import type { UserInfoClaims } from "@omnidotdev/providers";
+import type { GatekeeperVerifiers } from "lib/auth/verifiers";
 import type { InsertUser, SelectUser } from "lib/db/schema";
 import type { GraphQLContext } from "lib/graphql/createGraphqlContext";
 
-const queryClient = createAuthQueryClient();
-
 /** Extract organization claims from cached userinfo for a given access token */
 export const getOrganizationClaimsFromCache =
-  createGetOrganizationClaimsFromCache(queryClient);
+  createGetOrganizationClaimsFromCache(authQueryClient);
 
 /**
- * Verify JWT signature using Gatekeeper's JWKS endpoint.
- * Wraps the shared provider function with Runa-specific config.
+ * Check a GraphQL request's Gatekeeper access token and resolve its userinfo
+ * claims. An opaque token must come from one of Runa's sign-in clients and a
+ * JWT must name this API's audience. The hosted Runa MCP server's audience is
+ * accepted only when runa-mcp itself forwards the token with its service key.
+ * In log mode a token refused only by those rules is still accepted and
+ * logged, but a JWT naming neither this API nor the MCP server stays refused,
+ * as it was before the audience check
+ * @param accessToken - The request's bearer token
+ * @param request - The GraphQL request, for the service key header
+ * @param verifiers - The verifiers to use (tests)
+ * @throws {AuthenticationError} When the token is refused or cannot be checked
  */
-async function verifyAccessToken(token: string): Promise<UserInfoClaims> {
-  if (!AUTH_BASE_URL) {
-    throw new AuthenticationError(
-      "AUTH_BASE_URL is not configured",
-      "AUTH_CONFIG_MISSING",
-    );
+export const verifyGraphqlAccessToken = async (
+  accessToken: string,
+  request: Request,
+  verifiers: GatekeeperVerifiers = getGatekeeperVerifiers(),
+): Promise<UserInfoClaims> => {
+  if (!isJwtFormat(accessToken)) {
+    return (await verifiers.api.verify(accessToken)).claims;
   }
 
-  return verifyJwksToken(token, { authBaseUrl: AUTH_BASE_URL });
-}
+  if (
+    isRunaMcpRequest(request.headers.get("x-runa-mcp-key"), runaMcpServiceKey())
+  ) {
+    return (await verifiers.mcp.verify(accessToken)).claims;
+  }
+
+  // GraphQL already refused a JWT naming neither audience, so log mode keeps
+  // that floor and waives only the MCP audience sent without the key
+  if (verifiers.mode === "log") await verifiers.mcp.verify(accessToken);
+
+  return (await verifiers.api.verify(accessToken)).claims;
+};
 
 /**
  * Validate user session and resolve user if successful.
@@ -91,87 +111,11 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
       );
     }
 
-    // Validate via external IDP (Gatekeeper). Runa's web sessions carry opaque
-    // access tokens, validated by the userinfo call below. A JWT (three
-    // dot-separated parts) comes from a resource-bound sign-in, such as the
-    // Runa MCP server's: verify its signature and issuer, and require an
-    // accepted audience so a token minted for another Omni service is refused
-    const isJwtFormat = accessToken.split(".").length === 3;
-    if (isJwtFormat) {
-      const payload = await verifyAccessToken(accessToken).catch(() => null);
-      const audience = (payload as { aud?: string | string[] } | null)?.aud;
-      const audiences = (Array.isArray(audience) ? audience : [audience])
-        .filter((value): value is string => typeof value === "string")
-        .map((value) => value.replace(/\/+$/, ""));
-      const accepted =
-        !!payload &&
-        audiences.some((value) => gatekeeperAudiences.includes(value));
-
-      if (!accepted) {
-        if (enforceGatekeeperAudience) {
-          throw new AuthenticationError(
-            payload
-              ? "Access token audience is not accepted by this API"
-              : "Access token signature or issuer is invalid",
-            "INVALID_TOKEN",
-          );
-        }
-        console.warn(
-          "[Auth] JWT would be rejected (audience mode is warn):",
-          payload
-            ? `aud=${audiences.join(",")}`
-            : "invalid signature or issuer",
-        );
-      }
-    }
-
-    // Fetch user claims from userinfo endpoint - this validates the access token
-    // and provides the authoritative user identity claims. fetchQuery honors
-    // staleTime (ensureQueryData would serve the cached claims however stale,
-    // and a server never garbage collects them by default, so a revoked token
-    // kept resolving until a restart)
-    const claims = await fetchWithOutageGrace(queryClient, {
-      queryKey: ["UserInfo", { accessToken }],
-      // A token the identity provider stops honoring (expired, or revoked at
-      // sign-out) stops resolving once its claims go stale after 30 seconds,
-      // and an entry is dropped a minute after its last fetch
-      staleTime: 30_000,
-      gcTime: 60_000,
-      queryFn: async () => {
-        const response = await fetch(`${AUTH_BASE_URL}/oauth2/userinfo`, {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          signal: AbortSignal.timeout(10_000),
-        });
-
-        if (!response.ok) {
-          const body = await response.text().catch(() => "");
-          console.error(
-            `[Auth] Userinfo failed: ${response.status} ${response.statusText}`,
-            body,
-          );
-
-          throw new AuthenticationError(
-            `Userinfo request failed (${response.status})`,
-            "USERINFO_FAILED",
-          );
-        }
-
-        const userInfoClaims: UserInfoClaims = await response.json();
-
-        return userInfoClaims;
-      },
-    });
-
-    if (!claims) {
-      if (!protectRoutes) return null;
-
-      throw new AuthenticationError(
-        "Invalid access token or request failed",
-        "INVALID_CLAIMS",
-      );
-    }
+    // Validate via the identity provider (Gatekeeper). Userinfo claims are
+    // revalidated every 30 seconds, so a revoked token stops resolving
+    // quickly, and a short identity provider outage serves a token's last
+    // verified claims
+    const claims = await verifyGraphqlAccessToken(accessToken, ctx.request);
 
     if (!claims.email)
       throw new AuthenticationError(
@@ -188,17 +132,39 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
 
     const { identityProviderId, ...rest } = insertedUser;
 
-    const [user] = await ctx.db
-      .insert(users)
-      .values(insertedUser)
-      .onConflictDoUpdate({
-        target: users.identityProviderId,
-        set: {
-          ...rest,
-          updatedAt: new Date().toISOString(),
-        },
-      })
+    // An existing user is refreshed with no identity lock: `user.deleted`
+    // records the account and deletes its user in one transaction, so a user
+    // found here belongs to an account not yet deleted. Every path that
+    // creates a user row must go through `upsertActiveUser`, or this lookup
+    // would let a deleted account back in
+    const [existing] = await ctx.db
+      .update(users)
+      .set({ ...rest, updatedAt: new Date().toISOString() })
+      .where(eq(users.identityProviderId, identityProviderId))
       .returning();
+
+    // A missing user is created under the identity lock shared with
+    // `user.deleted`, and refused (null) once the account was deleted, since
+    // its token can outlive the deletion
+    const user =
+      existing ??
+      (await upsertActiveUser(ctx.db, identityProviderId, async (tx) => {
+        const [upserted] = await tx
+          .insert(users)
+          .values(insertedUser)
+          .onConflictDoUpdate({
+            target: users.identityProviderId,
+            set: { ...rest, updatedAt: new Date().toISOString() },
+          })
+          .returning();
+
+        return upserted;
+      }));
+
+    if (!user) {
+      console.warn("[Auth] Sign-in refused: the account was deleted");
+      return null;
+    }
 
     // Lazily provision the user's organizations (default project columns +
     // settings) on first access. Organization creation events are delivered
@@ -211,7 +177,10 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
         ),
       );
     } catch (err) {
-      console.error("[Auth] Organization provisioning failed:", err);
+      console.error(
+        "[Auth] Organization provisioning failed:",
+        describeError(err),
+      );
     }
 
     return user;
@@ -219,10 +188,15 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
     if (err instanceof AuthenticationError) {
       console.error(`[Auth] ${err.code}: ${err.message}`);
     } else {
-      console.error("[Auth] Unexpected error:", logSafeError(err));
+      console.error("[Auth] Unexpected error:", describeError(err));
     }
 
-    return null;
+    // A refused token reads as signed out. Anything else (the identity
+    // provider or the database failing) says nothing about the caller, so the
+    // request fails and their session is kept
+    if (isTokenRefused(err)) return null;
+
+    throw sessionUnavailable();
   }
 };
 

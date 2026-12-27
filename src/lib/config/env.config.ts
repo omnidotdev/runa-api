@@ -9,10 +9,17 @@ export const {
   DATABASE_URL,
   AUTH_SECRET,
   AUTH_BASE_URL,
-  // Accepted `aud` values for Gatekeeper JWT access tokens (comma-separated)
+  // This API's own `aud` for Gatekeeper JWT access tokens (comma-separated)
   GATEKEEPER_AUDIENCE,
-  // `enforce` (default) rejects a JWT minted for another audience; `warn` logs
+  // `aud` of the hosted Runa MCP server's tokens (comma-separated), accepted
+  // only on GraphQL requests runa-mcp signs with RUNA_MCP_SERVICE_KEY
+  GATEKEEPER_MCP_AUDIENCE,
+  // `log` (default) accepts a token this API would newly refuse for its
+  // audience or client and logs it; `enforce` refuses it
   GATEKEEPER_AUDIENCE_MODE,
+  // Runa's own sign-in client ids (comma-separated): an opaque access token
+  // must come from one of them
+  AUTH_CLIENT_IDS,
   GRAPHQL_MAX_COMPLEXITY_COST,
   CORS_ALLOWED_ORIGINS,
   PROTECT_ROUTES,
@@ -65,6 +72,11 @@ export const {
   HERALD_API_URL,
   HERALD_API_KEY,
   HERALD_FROM_EMAIL,
+  // Operator inbox for alerts (a deleted workspace whose purge keeps failing),
+  // sent through Herald (HERALD_API_URL, HERALD_API_KEY) from ALERT_EMAIL_FROM,
+  // or HERALD_FROM_EMAIL when unset. Unset = the stall is only logged
+  ALERT_EMAIL_TO,
+  ALERT_EMAIL_FROM,
   // Audit/activity feed (Chronicle). When unset, the task activity feed is empty.
   CHRONICLE_API_URL,
   // Chronicle service read key (limited to runa's events). Required with the URL
@@ -79,6 +91,15 @@ export const {
 export const accountExportServiceKey = (): string | undefined =>
   process.env.ACCOUNT_EXPORT_SERVICE_KEY;
 
+/**
+ * Service keys first-party products (Halcyon) authenticate to the product
+ * routes with, as JSON `{ "<product>": "<sha256 hex of the key>" }`. Only the
+ * hashes live here; the plaintext stays with the product. Read on every
+ * request; unset, blank, or malformed refuses every product call
+ */
+export const productServiceKeysConfig = (): string | undefined =>
+  process.env.PRODUCT_SERVICE_KEYS;
+
 export const isDevEnv = NODE_ENV === "development";
 export const isProdEnv = NODE_ENV === "production";
 export const protectRoutes = isProdEnv || PROTECT_ROUTES === "true";
@@ -91,21 +112,39 @@ export const protectRoutes = isProdEnv || PROTECT_ROUTES === "true";
  */
 export const acceptApiTokens = ACCEPT_API_TOKENS === "true";
 
-/**
- * Audiences a Gatekeeper JWT access token may carry to be accepted. Runa's own
- * web sessions use opaque tokens and are unaffected; JWTs reach this API from
- * the Runa MCP server after a browser sign-in (aud https://mcp.runa.omni.dev),
- * and a JWT minted for another Omni service is refused
- */
-export const gatekeeperAudiences = (
-  GATEKEEPER_AUDIENCE ?? "https://mcp.runa.omni.dev"
-)
-  .split(",")
-  .map((audience) => audience.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+/** Split a comma-separated audience list, without trailing slashes */
+const parseAudiences = (value: string): string[] =>
+  value
+    .split(",")
+    .map((audience) => audience.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
 
-/** Whether an audience mismatch rejects the token (`enforce`) or only logs */
-export const enforceGatekeeperAudience = GATEKEEPER_AUDIENCE_MODE !== "warn";
+/**
+ * Audiences a Gatekeeper JWT access token must carry to be accepted on the
+ * GraphQL API and the media routes. Runa's web sessions use opaque tokens,
+ * checked by userinfo, so this exists to refuse every JWT minted for another
+ * Omni API or MCP server
+ */
+export const gatekeeperAudiences = parseAudiences(
+  GATEKEEPER_AUDIENCE?.trim() || "https://api.runa.omni.dev",
+);
+
+/**
+ * Audiences of the hosted Runa MCP server's tokens. runa-mcp forwards a
+ * signed-in user's token to the GraphQL API with its service key, and only
+ * such a request accepts these audiences
+ */
+export const gatekeeperMcpAudiences = parseAudiences(
+  GATEKEEPER_MCP_AUDIENCE?.trim() || "https://mcp.runa.omni.dev",
+);
+
+/**
+ * Shared key the hosted Runa MCP server sends as `x-runa-mcp-key` when it
+ * forwards a signed-in user's token. Read on every request; unset or blank
+ * means no request counts as coming from runa-mcp
+ */
+export const runaMcpServiceKey = (): string | undefined =>
+  process.env.RUNA_MCP_SERVICE_KEY;
 
 /** Whether search indexing is enabled */
 export const isSearchEnabled = !!MEILISEARCH_URL && !!MEILISEARCH_MASTER_KEY;
@@ -163,6 +202,10 @@ if (!isNotificationsEnabled)
   console.warn(
     "HERALD_API_URL/HERALD_API_KEY/HERALD_FROM_EMAIL not set, notification emails disabled (noop)",
   );
+if (!ALERT_EMAIL_TO || !HERALD_API_URL || !HERALD_API_KEY)
+  console.warn(
+    "ALERT_EMAIL_TO/HERALD_API_URL/HERALD_API_KEY not set, stuck workspace purge alert emails disabled (logged only)",
+  );
 if (!APP_BASE_URL)
   console.warn("APP_BASE_URL not set, task links in emails will be omitted");
 if (!CHRONICLE_API_URL)
@@ -172,4 +215,8 @@ else if (!CHRONICLE_SERVICE_KEY)
 if (!accountExportServiceKey()?.trim())
   console.warn(
     "ACCOUNT_EXPORT_SERVICE_KEY not set, Download your data exports disabled",
+  );
+if (!productServiceKeysConfig()?.trim())
+  console.warn(
+    "PRODUCT_SERVICE_KEYS not set, first-party product project grants (Halcyon tasks) disabled",
   );

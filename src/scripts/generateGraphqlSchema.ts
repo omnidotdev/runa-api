@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import { generateNKeysBetween } from "fractional-indexing";
 import { EXPORTABLE, exportSchema } from "graphile-export";
 import { printSchema } from "graphql";
@@ -50,6 +51,11 @@ import {
   notifyNewMentions,
   notifyTaskMoved,
 } from "lib/notifications/taskActivity";
+import {
+  listProjectProductGrants,
+  productGrantProjectId,
+  revokeProjectProductGrant,
+} from "lib/products/projectGrants";
 import { events, notifications } from "lib/providers";
 import {
   deleteCommentFromIndex,
@@ -192,6 +198,7 @@ const generateGraphqlSchema = async () => {
   await exportSchema(schema, schemaFilePath, {
     mode: "typeDefs",
     modules: {
+      "@omnidotdev/providers/deleted-identity": { upsertActiveUser },
       "graphile-export": { EXPORTABLE },
       "postgraphile/grafast": { context, lambda, sideEffect },
       "fractional-indexing": { generateNKeysBetween },
@@ -253,6 +260,11 @@ const generateGraphqlSchema = async () => {
         notifyCommentCreated,
         notifyNewMentions,
         notifyTaskMoved,
+      },
+      "lib/products/projectGrants": {
+        listProjectProductGrants,
+        productGrantProjectId,
+        revokeProjectProductGrant,
       },
       "lib/providers": { events, notifications },
       "lib/search": {

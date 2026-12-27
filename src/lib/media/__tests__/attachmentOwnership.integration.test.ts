@@ -66,7 +66,11 @@ mock.module("lib/providers", () => ({
   },
 }));
 
+// keep the real refusal helper: the upload routes import it alongside the
+// stubbed check
+const actualImageModeration = await import("lib/moderation/image");
 mock.module("lib/moderation/image", () => ({
+  ...actualImageModeration,
   moderateImage: async () => ({ verdict: "allow" }),
 }));
 

@@ -1,6 +1,5 @@
-import { rateLimit } from "elysia-rate-limit";
-
-import type { Options } from "elysia-rate-limit";
+import { rateLimitKey } from "./clientKey";
+import { refundingRateLimit } from "./refundingRateLimit";
 
 /** Largest entitlement delivery the per-IP limit lets through uncounted */
 const MAX_UNCOUNTED_BODY_BYTES = 64 * 1024;
@@ -37,10 +36,14 @@ const isRateLimitExempt = (request: Request): boolean => {
  * entitlements webhook
  * @param overrides - Option overrides, for tests
  */
-export const createRateLimit = (overrides: Partial<Options> = {}) =>
-  rateLimit({
+export const createRateLimit = (
+  overrides: Partial<Parameters<typeof refundingRateLimit>[0]> = {},
+) =>
+  refundingRateLimit({
     max: 100,
     duration: 60_000,
     skip: isRateLimitExempt,
+    // the client the proxy recorded, never the ingress itself
+    generator: (request, server) => rateLimitKey(request, server),
     ...overrides,
   });

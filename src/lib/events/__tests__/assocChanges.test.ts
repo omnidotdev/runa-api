@@ -12,6 +12,23 @@ describe("buildAssocChange", () => {
     ]);
   });
 
+  it("carries the assignee's Gatekeeper id when known, so the audit log can clear it", () => {
+    const gatekeeperId = "55555555-5555-4555-8555-555555555555";
+    expect(
+      buildAssocChange("assignee", "created", "Alice", gatekeeperId),
+    ).toEqual([
+      { field: "assignees", label: "assigned Alice", id: gatekeeperId },
+    ]);
+    expect(
+      buildAssocChange("assignee", "deleted", "Alice", gatekeeperId),
+    ).toEqual([
+      { field: "assignees", label: "unassigned Alice", id: gatekeeperId },
+    ]);
+    expect(buildAssocChange("assignee", "created", "Alice", null)).toEqual([
+      { field: "assignees", label: "assigned Alice" },
+    ]);
+  });
+
   it("labels adding and removing a label by name", () => {
     expect(buildAssocChange("task_label", "created", "Bug")).toEqual([
       { field: "labels", label: "added the Bug label" },

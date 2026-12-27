@@ -10,6 +10,7 @@ import {
   EmojiPlugin,
   ImmutableKeysPlugin,
   LabelPlugin,
+  NoRelationFiltersPlugin,
   NotificationPreferencePlugin,
   PostPlugin,
   PrimaryKeyMutationsOnlyPlugin,
@@ -41,6 +42,7 @@ import {
   TaskNotificationPlugin,
 } from "lib/graphql/plugins/notifications";
 import ObserverPlugin from "lib/graphql/plugins/observer.plugin";
+import ProductGrantPlugin from "lib/graphql/plugins/products/ProductGrant.plugin";
 import {
   PostSearchPlugin,
   ProjectSearchPlugin,
@@ -85,6 +87,9 @@ const graphilePreset: GraphileConfig.Preset = {
     ImmutableKeysPlugin,
     // Read-side row scoping for every select of workspace data
     ReadScopePlugin,
+    // Relation filters and aggregate ordering run subqueries the read scope
+    // never sees; only explicitly whitelisted relations stay filterable
+    NoRelationFiltersPlugin,
     UserByEmailLookupPlugin,
     TaskPlugin,
     TaskLabelPlugin,
@@ -96,6 +101,8 @@ const graphilePreset: GraphileConfig.Preset = {
     WebhookEndpointPlugin,
     // Custom API-token management mutations (admin-gated; plaintext shown once)
     ApiTokenPlugin,
+    // Connected first-party products per project (list: member, revoke: admin)
+    ProductGrantPlugin,
     // Custom calendar-feed management mutations (admin-gated; feed URL shown once)
     CalendarFeedPlugin,
     // Custom linkPreview query (server-side OpenGraph/favicon unfurl)

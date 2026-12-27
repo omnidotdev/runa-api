@@ -30,11 +30,10 @@ import type { PgCodecWithAttributes } from "@dataplan/pg";
  * database names. Anything listed here must be checked for cross-tenant values
  */
 const MUTABLE_REFERENCES: ReadonlySet<string> = new Set([
-  // Moving a task between columns of its project (and, for older clients,
-  // between projects of its workspace). TaskPlugin checks the column belongs
-  // to the project the task ends up in, and the project to the same workspace
+  // Moving a task between columns of its project. TaskPlugin checks the
+  // column belongs to the task's project; a move to another project goes
+  // through the moveTask mutation, which also renumbers the task
   "task.column_id",
-  "task.project_id",
   // Moving a project between the workspace's status columns. ProjectPlugin
   // checks the status column belongs to the project's own workspace
   "project.project_column_id",

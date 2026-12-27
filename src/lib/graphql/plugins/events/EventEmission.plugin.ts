@@ -340,13 +340,19 @@ const emitTaskAssoc = (
 
               // biome-ignore lint/suspicious/noExplicitAny: relational lookup keyed by table name
               const assocRepo = (db as any).query[assocTable];
+              // a user's Gatekeeper id rides along with an assignee change,
+              // so the audit log can clear it once that account is deleted
+              const assocColumns =
+                assocTable === "users"
+                  ? { name: true, identityProviderId: true }
+                  : { name: true };
               let assoc =
                 assocId && assocRepo
                   ? await assocRepo.findFirst({
                       // biome-ignore lint/suspicious/noExplicitAny: drizzle where callback
                       where: (fields: any, operators: any) =>
                         operators.eq(fields.id, assocId),
-                      columns: { name: true },
+                      columns: assocColumns,
                     })
                   : null;
               // An assignee id arrives in the IDP namespace (the frontend sends
@@ -359,10 +365,12 @@ const emitTaskAssoc = (
                   // biome-ignore lint/suspicious/noExplicitAny: drizzle where callback
                   where: (fields: any, operators: any) =>
                     operators.eq(fields.identityProviderId, assocId),
-                  columns: { name: true },
+                  columns: assocColumns,
                 });
               }
               const name = (assoc?.name as string | undefined) ?? null;
+              const personId =
+                (assoc?.identityProviderId as string | undefined) ?? null;
 
               await events.emit(
                 buildResourceEvent(
@@ -370,7 +378,7 @@ const emitTaskAssoc = (
                   taskId as string,
                   row,
                   observer,
-                  buildAssocChange(entity, action, name),
+                  buildAssocChange(entity, action, name, personId),
                 ),
               );
             } catch (error) {

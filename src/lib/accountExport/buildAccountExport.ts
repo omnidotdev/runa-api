@@ -38,6 +38,7 @@ import {
   notificationDigestQueue,
   notificationPreferences,
   posts,
+  productProjectGrant,
   projectColumns,
   projectLabels,
   projectLinks,
@@ -495,6 +496,12 @@ const workspaceCollections = (organizationId: string, db: Db): Collection[] => {
       omit: ["tokenHash"],
     },
     {
+      // Products connected to the workspace's projects (no secret is stored)
+      key: "connectedProducts",
+      table: productProjectGrant,
+      where: eq(productProjectGrant.organizationId, organizationId),
+    },
+    {
       // The destination's site only (its full address can carry a secret),
       // and never the signing secret
       key: "webhookEndpoints",
@@ -521,12 +528,15 @@ async function* workspaceChunks(
 
 /**
  * Tables left out on purpose: shared or system records that are not anyone's
- * data (the link preview cache, the authorization sync queue) and the
- * outgoing webhook delivery queue (copies of events about data already
- * exported). A test asserts every other table is exported
+ * data (the link preview cache, the authorization sync queue, the hashes of
+ * deleted accounts, a product's retry receipts, which only pair a key it sent
+ * with a task already exported) and the outgoing webhook delivery queue (copies of events about
+ * data already exported). A test asserts every other table is exported
  */
 export const NOT_EXPORTED_TABLES = [
+  "deleted_identity",
   "link_unfurl",
+  "product_task_request",
   "warden_sync_queue",
   "webhook_delivery",
 ] as const;

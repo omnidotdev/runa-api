@@ -39,6 +39,11 @@ export interface ResourceChange {
   field: string;
   /** The rendered phrase, e.g. "set priority to High". */
   label: string;
+  /**
+   * The Gatekeeper id of the person the phrase names (an assignee), so an
+   * audit log that keeps the phrase can clear it when that account is deleted
+   */
+  id?: string;
 }
 
 export const buildResourceEvent = EXPORTABLE(
