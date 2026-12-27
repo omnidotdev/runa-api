@@ -2,8 +2,15 @@
  * Shared helpers for the attachment routes.
  */
 
+import { status } from "elysia";
+
 import { getGatekeeperVerifiers } from "lib/auth/verifiers";
 import { PUBLIC_API_URL } from "lib/config/env.config";
+import {
+  SESSION_UNAVAILABLE_MESSAGE,
+  isTokenRefused,
+} from "lib/graphql/sessionErrors";
+import describeError from "lib/logging/describeError";
 
 import type { GatekeeperVerifiers } from "lib/auth/verifiers";
 
@@ -12,9 +19,11 @@ import type { GatekeeperVerifiers } from "lib/auth/verifiers";
  * opaque token must come from one of Runa's sign-in clients and a JWT must
  * name this API's audience (never the MCP server's); in log mode a token
  * refused only by those rules is still accepted and logged. Returns a null
- * subject when the token is missing, refused, or cannot be checked
+ * subject when the token is missing or refused
  * @param authorization - The request's Authorization header
  * @param verifiers - The verifiers to use (tests)
+ * @throws A 503 answer when the token cannot be checked: a 401 would tell the
+ * app to end a session that may still be valid
  */
 export const resolveSubject = async (
   authorization: string | null,
@@ -30,8 +39,11 @@ export const resolveSubject = async (
       token,
     );
     return { sub: claims.sub, token };
-  } catch {
-    return { sub: null, token };
+  } catch (err) {
+    if (isTokenRefused(err)) return { sub: null, token };
+
+    console.error("[Auth] Token check failed:", describeError(err));
+    throw status(503, { error: SESSION_UNAVAILABLE_MESSAGE });
   }
 };
 

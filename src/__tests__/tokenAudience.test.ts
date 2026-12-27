@@ -386,12 +386,22 @@ describe("media routes", () => {
     }
   });
 
-  it("answer a userinfo outage with no subject (401)", async () => {
+  it("answer a userinfo outage as unavailable, never as signed out (401)", async () => {
     const { verifiers } = setup("log", 503);
+    const error = spyOn(console, "error").mockImplementation(() => {});
 
-    expect((await resolveSubject(bearer(OWN_OPAQUE), verifiers)).sub).toBe(
-      null,
-    );
+    try {
+      await expect(
+        resolveSubject(bearer(OWN_OPAQUE), verifiers),
+      ).rejects.toMatchObject({
+        code: 503,
+        response: {
+          error: "We couldn't confirm your session. Try again in a moment.",
+        },
+      });
+    } finally {
+      error.mockRestore();
+    }
   });
 });
 

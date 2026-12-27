@@ -48,6 +48,27 @@ mock.module("lib/authz", () => ({
   deleteTuples: failedSync,
 }));
 
+// The identity provider refuses every token here, so callers read as signed out
+const { createAccessTokenVerifier } = await import(
+  "@omnidotdev/providers/graphql"
+);
+const refusingVerifier = createAccessTokenVerifier({
+  authBaseUrl: "https://identity.test",
+  mode: "log",
+  logger: { info: () => {}, warn: () => {}, error: () => {} },
+  fetch: (async () =>
+    new Response(null, { status: 401 })) as unknown as typeof fetch,
+});
+const actualVerifiers = await import("lib/auth/verifiers");
+mock.module("lib/auth/verifiers", () => ({
+  ...actualVerifiers,
+  getGatekeeperVerifiers: () => ({
+    mode: "log",
+    api: refusingVerifier,
+    mcp: refusingVerifier,
+  }),
+}));
+
 const { cors } = await import("@elysiajs/cors");
 const { yoga } = await import("@elysiajs/graphql-yoga");
 const { Elysia, redirect, t } = await import("elysia");
