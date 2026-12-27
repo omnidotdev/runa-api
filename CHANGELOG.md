@@ -1,5 +1,61 @@
 # @omnidotdev/runa-api
 
+## 0.3.0
+
+### Minor Changes
+
+- [#126](https://github.com/omnidotdev/runa-api/pull/126) [`40fc6e2`](https://github.com/omnidotdev/runa-api/commit/40fc6e2e4f2d433232807eeaa7c416bc5c7e5929) Thanks [@coopbri](https://github.com/coopbri)! - Text and images that don't pass Omni's content check now say so plainly, with a next step and a support contact.
+
+- [#115](https://github.com/omnidotdev/runa-api/pull/115) [`c039f6b`](https://github.com/omnidotdev/runa-api/commit/c039f6ba07fe9c24746a16f7000ff5a944df9e68) Thanks [@coopbri](https://github.com/coopbri)! - Projects can now be connected to a first-party Omni product, starting with Halcyon (coming soon), which files tasks for fixes that need a person and comments on them. Project admins can disconnect a product, and deleting a workspace removes its connections.
+
+### Patch Changes
+
+- [#133](https://github.com/omnidotdev/runa-api/pull/133) [`8e00c5f`](https://github.com/omnidotdev/runa-api/commit/8e00c5f9847fd15630340871d83942601410d9af) Thanks [@coopbri](https://github.com/coopbri)! - Assignment entries in a task's activity now carry the assignee's account id, so the audit log can remove the assignee's name when that account is deleted.
+
+- [#110](https://github.com/omnidotdev/runa-api/pull/110) [`d6e35c2`](https://github.com/omnidotdev/runa-api/commit/d6e35c2ef199eadbcccea6b8b516e36f911c5d87) Thanks [@coopbri](https://github.com/coopbri)! - The authorization tuple export now requires the service key, like the drift and reconcile routes, so it no longer lists which projects belong to which workspaces to anyone who asks
+
+- [#108](https://github.com/omnidotdev/runa-api/pull/108) [`505ae10`](https://github.com/omnidotdev/runa-api/commit/505ae1048f5a47d39e84cc80a94ec2e86e8e7b10) Thanks [@coopbri](https://github.com/coopbri)! - Only a comment's author can edit or delete it, and only the person who reacted can change or remove a reaction. Workspace admins and owners can still edit or delete anyone's comments and reactions. Before, any member of a project could edit or delete other members' comments and reactions
+
+- [#107](https://github.com/omnidotdev/runa-api/pull/107) [`41ea33d`](https://github.com/omnidotdev/runa-api/commit/41ea33d07aa94445b7ef92999659b6272a5dbb5c) Thanks [@coopbri](https://github.com/coopbri)! - Check what a new row points at: a task must go in a column of its own project, a new project must use one of its workspace's status columns, a task label must come from the task's project or workspace, a preference must name a project you can see, a comment attachment must belong to the same task, and an assignee must be a member of the task's workspace. Tasks, comments, and reactions are always created as the caller (a task or comment with no author is credited to you), and updates can no longer change a row's id, author, owner, or sign-in link
+
+- [#135](https://github.com/omnidotdev/runa-api/pull/135) [`38fdd73`](https://github.com/omnidotdev/runa-api/commit/38fdd73623fcb62c47a8aa4ab49e13db4e16200d) Thanks [@coopbri](https://github.com/coopbri)! - When an Omni account is deleted, Runa now remembers the deletion, so the account's user is not created again afterwards.
+
+- [#136](https://github.com/omnidotdev/runa-api/pull/136) [`8751985`](https://github.com/omnidotdev/runa-api/commit/8751985262699e49c4ba689af29aaa8b52d37bde) Thanks [@coopbri](https://github.com/coopbri)! - When something unexpected goes wrong, Runa now answers with a short generic message. Messages that say what to fix are unchanged.
+
+- [#112](https://github.com/omnidotdev/runa-api/pull/112) [`57d08a7`](https://github.com/omnidotdev/runa-api/commit/57d08a7e6bc2a2b5ce146a2344c3fdcc90c0b394) Thanks [@coopbri](https://github.com/coopbri)! - Security: dependency update. The GraphQL server now runs GraphQL Yoga 5, the version the API is built and tested against, instead of an older copy with an unpatched dependency advisory. Errors for malformed or invalid GraphQL requests now include an error code (`extensions.code`)
+
+- [#137](https://github.com/omnidotdev/runa-api/pull/137) [`5b4c020`](https://github.com/omnidotdev/runa-api/commit/5b4c02050c32d932ce0977348fc29b2d5670e8ed) Thanks [@coopbri](https://github.com/coopbri)! - A brief sign-in service outage no longer reads as being signed out.
+
+- [#117](https://github.com/omnidotdev/runa-api/pull/117) [`7d03139`](https://github.com/omnidotdev/runa-api/commit/7d031391c27ecc91f13050d124cfe8bffe4f37e2) Thanks [@coopbri](https://github.com/coopbri)! - Refused text now uses the same message as the rest of Omni.
+
+- [#116](https://github.com/omnidotdev/runa-api/pull/116) [`dcaf40f`](https://github.com/omnidotdev/runa-api/commit/dcaf40fd50d7070bfde3d00a7fbf711725663de4) Thanks [@coopbri](https://github.com/coopbri)! - A connected product that retries filing a task no longer creates a duplicate task in your project.
+
+- [#124](https://github.com/omnidotdev/runa-api/pull/124) [`b6e7a24`](https://github.com/omnidotdev/runa-api/commit/b6e7a247c5938930b0deaddfbfa160abd752dad5) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL requests that repeat the same fragments many times are now priced quickly, so they can no longer slow the API down.
+
+- [#120](https://github.com/omnidotdev/runa-api/pull/120) [`e2f6516`](https://github.com/omnidotdev/runa-api/commit/e2f6516ed2d1884bfebc8850545476c3674dee47) Thanks [@coopbri](https://github.com/coopbri)! - Runa now accepts only EdDSA-signed sign-in tokens, matching Omni's identity service.
+
+- [#132](https://github.com/omnidotdev/runa-api/pull/132) [`828ede3`](https://github.com/omnidotdev/runa-api/commit/828ede36f703d99bf604617b0bc7ba15e56d568d) Thanks [@coopbri](https://github.com/coopbri)! - Deleting a workspace now deletes its projects, tasks, comments, attachments and the rest of its Runa data, and its public projects are no longer readable once it is deleted.
+
+- [#121](https://github.com/omnidotdev/runa-api/pull/121) [`f613680`](https://github.com/omnidotdev/runa-api/commit/f6136802458f5727191f5029ed3e75f5413a699e) Thanks [@coopbri](https://github.com/coopbri)! - Rate limits now apply per client instead of being shared by everyone behind the proxy.
+
+- [#122](https://github.com/omnidotdev/runa-api/pull/122) [`23caa85`](https://github.com/omnidotdev/runa-api/commit/23caa851d4bd211915f929a43a37c599b9613fb2) Thanks [@coopbri](https://github.com/coopbri)! - GraphQL queries can no longer filter or sort on tasks, comments or files you cannot see.
+
+- [#113](https://github.com/omnidotdev/runa-api/pull/113) [`2efab28`](https://github.com/omnidotdev/runa-api/commit/2efab288b586a42e945c58e64115ea655ad1aa95) Thanks [@coopbri](https://github.com/coopbri)! - Server logs and traces no longer include error messages from failed requests or lost database connections.
+
+- [#111](https://github.com/omnidotdev/runa-api/pull/111) [`a4f5978`](https://github.com/omnidotdev/runa-api/commit/a4f5978cbaad47bf9b96e73c0ce22d5f68f26cd1) Thanks [@coopbri](https://github.com/coopbri)! - Content moderation sends `SAY_LESS_API_KEY` to Say Less in the `x-api-key` header, so moderation keeps working once Say Less requires API keys. A warning is logged on boot when `SAY_LESS_URL` is set without a key
+
+- [#114](https://github.com/omnidotdev/runa-api/pull/114) [`f646493`](https://github.com/omnidotdev/runa-api/commit/f646493e0093446e280601130118e9f62de41146) Thanks [@coopbri](https://github.com/coopbri)! - Webhook endpoints that redirect are no longer followed, so register the final URL. Link previews and webhooks now connect only to the address that passed the safety check, and an oversized favicon is skipped instead of shown cut off.
+
+- [#109](https://github.com/omnidotdev/runa-api/pull/109) [`f0dfb1f`](https://github.com/omnidotdev/runa-api/commit/f0dfb1f6ecde2705eefdeb4597ba059af8362802) Thanks [@coopbri](https://github.com/coopbri)! - Workspace members can now create tasks, and edit, move, and delete the tasks they wrote, including adding or removing labels and attaching or removing files. Before, only workspace admins and owners could create or change any task, so members could only read the board. Members still cannot change other people's tasks, or the labels on them; workspace admins and owners can change any task. A member can also attach a file to a comment they wrote and remove a file they uploaded
+
+- [#123](https://github.com/omnidotdev/runa-api/pull/123) [`d669fca`](https://github.com/omnidotdev/runa-api/commit/d669fcad1a195dbf542897568fd07110aa583208) Thanks [@coopbri](https://github.com/coopbri)! - Tasks now move to another project only through `moveTask`, and task numbers are always assigned by the project; `createTask` and `updateTask` no longer accept `projectId` or `number`. A move or column change is refused if someone else moved the task first.
+
+- [#105](https://github.com/omnidotdev/runa-api/pull/105) [`1cac043`](https://github.com/omnidotdev/runa-api/commit/1cac043a0a03aa366aa0d7b1b81703e483597646) Thanks [@coopbri](https://github.com/coopbri)! - Keep every write inside its own workspace: projects, columns, links, comments, reactions, labels, and status columns can no longer be moved to another workspace or project, node-id mutations and unused unchecked mutations are removed, and settings changes require an admin. API tokens act only in their own workspace and stop working when their creator leaves it or it is deleted. In production, a missing authorization service now denies every check, and the reconciler removes project grants that name the wrong workspace
+
+- [#119](https://github.com/omnidotdev/runa-api/pull/119) [`411ad51`](https://github.com/omnidotdev/runa-api/commit/411ad515e9b62e3eab1310a69a75908273809490) Thanks [@coopbri](https://github.com/coopbri)! - Runa now records requests made with sign-in tokens issued for other apps, including tokens meant for the Runa MCP server that reach Runa directly. Nothing new is refused yet.
+
+- [#125](https://github.com/omnidotdev/runa-api/pull/125) [`a5786db`](https://github.com/omnidotdev/runa-api/commit/a5786db75a43f1051a73ddff58b142a0cadd99e5) Thanks [@coopbri](https://github.com/coopbri)! - API token scope checks now cover every operation and fragment.
+
 ## 0.2.0
 
 ### Minor Changes
