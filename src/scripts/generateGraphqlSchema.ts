@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import { generateNKeysBetween } from "fractional-indexing";
 import { EXPORTABLE, exportSchema } from "graphile-export";
 import { printSchema } from "graphql";
@@ -197,6 +198,7 @@ const generateGraphqlSchema = async () => {
   await exportSchema(schema, schemaFilePath, {
     mode: "typeDefs",
     modules: {
+      "@omnidotdev/providers/deleted-identity": { upsertActiveUser },
       "graphile-export": { EXPORTABLE },
       "postgraphile/grafast": { context, lambda, sideEffect },
       "fractional-indexing": { generateNKeysBetween },

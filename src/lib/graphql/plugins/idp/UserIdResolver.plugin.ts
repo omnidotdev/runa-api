@@ -19,8 +19,10 @@
  * name/avatar/email on first login (the auth plugin upserts on the same
  * identityProviderId conflict target). Assignee rendering pulls name/avatar from
  * the IDP member list, not the local row, so an unenriched stub displays fine.
+ * A deleted account gets no stub and cannot be assigned.
  */
 
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import { EXPORTABLE } from "graphile-export";
 import { context, sideEffect } from "postgraphile/grafast";
 import { wrapPlans } from "postgraphile/utils";
@@ -36,11 +38,12 @@ import type { PlanWrapperFn } from "postgraphile/utils";
  * The input.assignee.userId from frontend is the IDP user ID (identityProviderId).
  * We look up the local user and replace the ID so the FK constraint works. If no
  * local row exists yet (member never signed in), we provision a stub keyed by
- * identityProviderId rather than rejecting the assignment.
+ * identityProviderId rather than rejecting the assignment, unless the account
+ * was deleted.
  */
 const resolveCreateAssigneeUserId = (): PlanWrapperFn =>
   EXPORTABLE(
-    (context, sideEffect, users): PlanWrapperFn =>
+    (context, sideEffect, upsertActiveUser, users): PlanWrapperFn =>
       (plan, _, fieldArgs) => {
         const $input = fieldArgs.getRaw(["input", "assignee"]);
         const $db = context().get("db");
@@ -67,37 +70,51 @@ const resolveCreateAssigneeUserId = (): PlanWrapperFn =>
           // columns are derived from the IDP id (so they never collide) and get
           // overwritten with real profile data when the member first logs in,
           // since the auth plugin upserts on the same identityProviderId target.
-          // `onConflictDoNothing` (no target) keeps this safe against a login
-          // that races in between the lookup and insert.
-          await db
-            .insert(users)
-            .values({
-              identityProviderId: idpUserId,
-              name: "Pending member",
-              email: `${idpUserId}@users.runa.local`,
-            })
-            .onConflictDoNothing();
+          // `onConflictDoNothing` (no target) keeps this safe against a row that
+          // already holds the placeholder email. Created under the identity
+          // lock, so an account deleted meanwhile is refused (null) instead of
+          // coming back as a stub
+          const provisioned = await upsertActiveUser(
+            db,
+            idpUserId,
+            async (tx) => {
+              await tx
+                .insert(users)
+                .values({
+                  identityProviderId: idpUserId,
+                  name: "Pending member",
+                  email: `${idpUserId}@users.runa.local`,
+                })
+                .onConflictDoNothing();
 
-          // Re-read to obtain the local id (either the stub we just created or a
-          // row a concurrent login wrote).
-          const provisioned = await db.query.users.findFirst({
-            where: (table, { eq }) => eq(table.identityProviderId, idpUserId),
-            columns: { id: true },
-          });
+              // Re-read to obtain the local id (either the stub just created or
+              // a row a concurrent login wrote)
+              const row = await tx.query.users.findFirst({
+                where: (table, { eq }) =>
+                  eq(table.identityProviderId, idpUserId),
+                columns: { id: true },
+              });
 
-          if (!provisioned) {
-            throw new Error(
-              "Cannot assign this user - failed to provision a local record. " +
-                "Please try again.",
-            );
-          }
+              if (!row) {
+                throw new Error(
+                  "Cannot assign this user - failed to provision a local record. " +
+                    "Please try again.",
+                );
+              }
+
+              return row;
+            },
+          );
+
+          // The same answer as for someone outside the workspace
+          if (!provisioned) throw new Error("User not found");
 
           assigneeInput.userId = provisioned.id;
         });
 
         return plan();
       },
-    [context, sideEffect, users],
+    [context, sideEffect, upsertActiveUser, users],
   );
 
 /**

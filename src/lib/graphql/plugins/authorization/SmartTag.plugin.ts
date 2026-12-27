@@ -1,3 +1,4 @@
+import { deletedIdentitySmartTags } from "@omnidotdev/providers/deleted-identity";
 import { jsonPgSmartTags } from "postgraphile/utils";
 
 /**
@@ -20,6 +21,9 @@ const SmartTagPlugin = jsonPgSmartTags({
       calendar_feed_token: {
         tags: { behavior: "-*" },
       },
+      // Deleted accounts are recorded only by the identity webhook and read only
+      // when a user would be created; never part of the public API
+      ...deletedIdentitySmartTags.class,
       // Attachment writes go through REST routes (so storage + DB stay in sync),
       // so hide the auto-generated insert/update/delete mutations. Reads remain.
       attachment: {

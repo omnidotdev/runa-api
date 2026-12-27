@@ -15,6 +15,7 @@ export * from "./assignee.table";
 export * from "./attachment.table";
 export * from "./calendarFeedToken.table";
 export * from "./column.table";
+export * from "./deletedIdentity.table";
 export * from "./emoji.table";
 export * from "./label.table";
 export * from "./linkUnfurl.table";

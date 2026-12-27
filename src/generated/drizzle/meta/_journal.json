@@ -561,6 +561,13 @@
       "when": 1798318760015,
       "tag": "0079_overconfident_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798330646258,
+      "tag": "0080_fat_shooting_star",
+      "breakpoints": true
     }
   ]
 }

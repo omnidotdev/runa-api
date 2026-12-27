@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { LIST_TYPES, PgBooleanFilter, PgCondition, PgDeleteSingleStep, PgExecutor, PgOrFilter, TYPES, assertPgClassSingleStep, listOfCodec, makeRegistry, pgDeleteSingle, pgInsertSingle, pgSelectFromRecord, pgUpdateSingle, pgWhereConditionSpecListToSQL, recordCodec, sqlValueWithCodec } from "@dataplan/pg";
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import { generateNKeysBetween } from "fractional-indexing";
 import { ConnectionStep, EdgeStep, ExecutableStep, Modifier, ObjectStep, __ValueStep, access, assertStep, bakedInputRuntime, connection, constant, context, createObjectAndApplyChildren, first, get as get2, inhibitOnNull, inspect, isStep, lambda, list, makeDecodeNodeId, makeDecodeNodeIdRuntime, makeGrafastSchema, markSyncAndSafe, object, sideEffect } from "grafast";
 import { GraphQLError, Kind } from "graphql";
@@ -664,6 +665,49 @@ const spec_column = {
   executor: executor
 };
 const columnCodec = recordCodec(spec_column);
+const deletedIdentityIdentifier = sql.identifier("public", "deleted_identity");
+const deletedIdentityCodec = recordCodec({
+  name: "deletedIdentity",
+  identifier: deletedIdentityIdentifier,
+  attributes: {
+    __proto__: null,
+    identity_hash: {
+      codec: TYPES.text,
+      notNull: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    },
+    deleted_at: {
+      codec: TYPES.timestamptz,
+      notNull: true,
+      hasDefault: true,
+      extensions: {
+        __proto__: null,
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true
+      }
+    }
+  },
+  extensions: {
+    oid: "17534",
+    isTableLike: true,
+    pg: {
+      serviceName: "main",
+      schemaName: "public",
+      name: "deleted_identity"
+    },
+    tags: {
+      __proto__: null,
+      behavior: "-*"
+    }
+  },
+  executor: executor
+});
 const emojiIdentifier = sql.identifier("public", "emoji");
 const spec_emoji = {
   name: "emoji",
@@ -3631,6 +3675,7 @@ const registryConfig = {
     attachment: attachmentCodec,
     calendarFeedToken: calendarFeedTokenCodec,
     column: columnCodec,
+    deletedIdentity: deletedIdentityCodec,
     emoji: emojiCodec,
     label: labelCodec,
     linkUnfurl: linkUnfurlCodec,
@@ -3685,6 +3730,31 @@ const registryConfig = {
     attachment: attachment_resourceOptionsConfig,
     calendar_feed_token: calendar_feed_token_resourceOptionsConfig,
     column: column_resourceOptionsConfig,
+    deleted_identity: {
+      executor: executor,
+      name: "deleted_identity",
+      identifier: "main.public.deleted_identity",
+      from: deletedIdentityIdentifier,
+      codec: deletedIdentityCodec,
+      extensions: {
+        pg: {
+          serviceName: "main",
+          schemaName: "public",
+          name: "deleted_identity"
+        },
+        tags: {
+          behavior: "-*"
+        },
+        canSelect: true,
+        canInsert: true,
+        canUpdate: true,
+        canDelete: true
+      },
+      uniques: [{
+        attributes: ["identity_hash"],
+        isPrimary: true
+      }]
+    },
     emoji: emoji_resourceOptionsConfig,
     label: label_resourceOptionsConfig,
     link_unfurl: {
@@ -6110,22 +6180,26 @@ const planWrapper2 = (plan, _, fieldArgs) => {
       assigneeInput.userId = user.id;
       return;
     }
-    await db.insert(users).values({
-      identityProviderId: idpUserId,
-      name: "Pending member",
-      email: `${idpUserId}@users.runa.local`
-    }).onConflictDoNothing();
-    const provisioned = await db.query.users.findFirst({
-      where(table, {
-        eq
-      }) {
-        return eq(table.identityProviderId, idpUserId);
-      },
-      columns: {
-        id: !0
-      }
+    const provisioned = await upsertActiveUser(db, idpUserId, async tx => {
+      await tx.insert(users).values({
+        identityProviderId: idpUserId,
+        name: "Pending member",
+        email: `${idpUserId}@users.runa.local`
+      }).onConflictDoNothing();
+      const row = await tx.query.users.findFirst({
+        where(table, {
+          eq
+        }) {
+          return eq(table.identityProviderId, idpUserId);
+        },
+        columns: {
+          id: !0
+        }
+      });
+      if (!row) throw Error("Cannot assign this user - failed to provision a local record. Please try again.");
+      return row;
     });
-    if (!provisioned) throw Error("Cannot assign this user - failed to provision a local record. Please try again.");
+    if (!provisioned) throw Error("User not found");
     assigneeInput.userId = provisioned.id;
   });
   return plan();

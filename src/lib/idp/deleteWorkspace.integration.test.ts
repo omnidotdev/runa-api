@@ -23,6 +23,7 @@ import {
  * workspace deletion does not need to reach them
  */
 const NOT_WORKSPACE_OWNED: Record<string, string> = {
+  deleted_identity: "hashes of deleted accounts, not tied to any tenant",
   user: "an account, removed by user.deleted, not by a workspace",
   notification_preference: "an account's settings, cascades from user",
   link_unfurl: "a shared per-URL preview cache, not tied to any tenant",
