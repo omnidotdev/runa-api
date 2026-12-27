@@ -208,7 +208,7 @@ export async function reconcileStructuralTuples(opts?: {
       if (result.success) {
         written += batch.length;
       } else {
-        errors.push(`Write failed: ${result.error}`);
+        errors.push(`Write failed for ${batch.length} tuple(s)`);
       }
     }
 
@@ -218,7 +218,7 @@ export async function reconcileStructuralTuples(opts?: {
       if (result.success) {
         deleted += batch.length;
       } else {
-        errors.push(`Delete failed: ${result.error}`);
+        errors.push(`Delete failed for ${batch.length} tuple(s)`);
       }
     }
   }

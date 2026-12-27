@@ -10,6 +10,7 @@
 import { eq } from "drizzle-orm";
 import { Elysia } from "elysia";
 
+import { isUuid } from "lib/accountExport/accountExportAuth";
 import { checkPermission } from "lib/authz";
 import { protectRoutes } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
@@ -28,6 +29,11 @@ const attachmentDeleteRoutes = new Elysia({
   if (!sub && protectRoutes) {
     set.status = 401;
     return { error: "Unauthorized" };
+  }
+
+  if (!isUuid(params.id)) {
+    set.status = 404;
+    return { error: "Attachment not found" };
   }
 
   const [row] = await dbPool
