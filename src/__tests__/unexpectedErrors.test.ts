@@ -78,7 +78,13 @@ const { default: productRoutes } = await import("lib/products");
 const probeRoutes = new Elysia({ prefix: "/probe" })
   .get("/upstream", () => {
     // Carries the upstream's status, which is not the caller's
-    throw Object.assign(new Error(PRIVATE_DETAIL), { status: 401 });
+    throw Object.assign(new Error(PRIVATE_DETAIL), {
+      status: 401,
+      type: "api_error",
+      code: PRIVATE_DETAIL,
+      statusCode: 401,
+      requestId: "req_1",
+    });
   })
   .get("/status-set", ({ set }) => {
     set.status = 403;
@@ -173,8 +179,6 @@ const GENERIC = { error: "An error occurred" };
 let consoleError: ReturnType<typeof spyOn>;
 let database: ReturnType<typeof spyOn>[] = [];
 
-const logged = () => Bun.inspect(consoleError.mock.calls, { depth: 10 });
-
 /** Fail every query at the driver, as a lost connection does */
 const failQueries = () => {
   const lost = () =>
@@ -192,6 +196,17 @@ const answerQueries = (rows: unknown[][]) => {
   })) as never);
   database = [query];
   return query;
+};
+
+/** The one log line's first line, its frames checked to be frames only */
+const loggedSummary = () => {
+  expect(consoleError).toHaveBeenCalledTimes(1);
+  const [summary, ...frames] = String(consoleError.mock.calls[0]?.[0]).split(
+    "\n",
+  );
+  for (const frame of frames) expect(frame).toMatch(/^\s+at \S/);
+
+  return { summary, framed: frames.length > 0 };
 };
 
 beforeEach(() => {
@@ -262,50 +277,65 @@ describe("a database failure", () => {
       // Still readable by the app's origin
       expect(response.headers.get("access-control-allow-origin")).toBe(ORIGIN);
 
-      // The whole log: the route's pattern, the error's name and its code
-      expect(consoleError.mock.calls).toEqual([
-        [`[Error] ${method} ${route}: Error (57P01)`],
-      ]);
+      // The route's pattern and the error's name and code, never its message
+      expect(loggedSummary()).toEqual({
+        summary: `[Error] ${method} ${route}: Error (cause=57P01)`,
+        framed: true,
+      });
     },
   );
 });
 
 describe("any other unexpected error", () => {
-  test.each(["/probe/upstream", "/probe/status-set", "/probe/not-an-error"])(
-    "%s is a generic 500",
-    async (path) => {
-      const response = await call("GET", path);
+  test.each([
+    [
+      "/probe/upstream",
+      "Error (type=api_error, statusCode=401, requestId=req_1)",
+      true,
+    ],
+    ["/probe/status-set", "Error", true],
+    ["/probe/not-an-error", "unknown error", false],
+  ])("%s is a generic 500", async (path, described, framed) => {
+    const response = await call("GET", path);
 
-      expect(response.status).toBe(500);
-      expect(await response.text()).toBe(JSON.stringify(GENERIC));
-      expect(logged()).toContain(`[Error] GET ${path}`);
-      expect(logged()).not.toContain(PRIVATE_DETAIL);
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe(JSON.stringify(GENERIC));
+    expect(loggedSummary()).toEqual({
+      summary: `[Error] GET ${path}: ${described}`,
+      framed,
+    });
+  });
+
+  test.each([
+    ["written", "Write failed for 2 tuple(s)", [[id, "org"]], []],
+    [
+      "deleted",
+      "Delete failed for 1 tuple(s)",
+      [],
+      [{ user: "workspace:w1", relation: "workspace", object: "project:p1" }],
+    ],
+  ])(
+    "a tuple that cannot be %s is reported without the reason",
+    async (_, message, rows, tuples) => {
+      answerQueries(rows);
+      const pdp = spyOn(globalThis, "fetch").mockImplementation((async () =>
+        Response.json({ tuples })) as never);
+
+      try {
+        const response = await call("POST", "/authz/reconcile", {
+          deleteOrphans: true,
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({
+          success: false,
+          errors: [message],
+        });
+      } finally {
+        pdp.mockRestore();
+      }
     },
   );
-
-  test("a tuple that cannot be reconciled is reported without its reason", async () => {
-    answerQueries([]);
-    const pdp = spyOn(globalThis, "fetch").mockImplementation((async () =>
-      Response.json({
-        tuples: [
-          { user: "workspace:w1", relation: "workspace", object: "project:p1" },
-        ],
-      })) as never);
-
-    try {
-      const response = await call("POST", "/authz/reconcile", {
-        deleteOrphans: true,
-      });
-
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        success: false,
-        errors: ["Delete failed for 1 tuple(s)"],
-      });
-    } finally {
-      pdp.mockRestore();
-    }
-  });
 });
 
 describe("an id that is not a UUID", () => {

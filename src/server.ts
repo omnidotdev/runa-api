@@ -201,7 +201,7 @@ async function startServer(): Promise<void> {
       }),
     },
   })
-    // Generic answer to unexpected errors, ahead of every route
+    // Generic answer to unexpected errors, ahead of the rate limiter and routes
     .use(errorHandler)
     .onAfterHandle(({ set }) => {
       set.headers["X-Content-Type-Options"] = "nosniff";
