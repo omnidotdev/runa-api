@@ -1,5 +1,6 @@
 import { useGenericAuth } from "@envelop/generic-auth";
 import { extractOrgClaims } from "@omnidotdev/providers";
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import {
   AuthenticationError,
   createGetOrganizationClaimsFromCache,
@@ -129,17 +130,39 @@ const resolveUser: ResolveUserFn<SelectUser, GraphQLContext> = async (ctx) => {
 
     const { identityProviderId, ...rest } = insertedUser;
 
-    const [user] = await ctx.db
-      .insert(users)
-      .values(insertedUser)
-      .onConflictDoUpdate({
-        target: users.identityProviderId,
-        set: {
-          ...rest,
-          updatedAt: new Date().toISOString(),
-        },
-      })
+    // An existing user is refreshed with no identity lock: `user.deleted`
+    // records the account and deletes its user in one transaction, so a user
+    // found here belongs to an account not yet deleted. Every path that
+    // creates a user row must go through `upsertActiveUser`, or this lookup
+    // would let a deleted account back in
+    const [existing] = await ctx.db
+      .update(users)
+      .set({ ...rest, updatedAt: new Date().toISOString() })
+      .where(eq(users.identityProviderId, identityProviderId))
       .returning();
+
+    // A missing user is created under the identity lock shared with
+    // `user.deleted`, and refused (null) once the account was deleted, since
+    // its token can outlive the deletion
+    const user =
+      existing ??
+      (await upsertActiveUser(ctx.db, identityProviderId, async (tx) => {
+        const [upserted] = await tx
+          .insert(users)
+          .values(insertedUser)
+          .onConflictDoUpdate({
+            target: users.identityProviderId,
+            set: { ...rest, updatedAt: new Date().toISOString() },
+          })
+          .returning();
+
+        return upserted;
+      }));
+
+    if (!user) {
+      console.warn("[Auth] Sign-in refused: the account was deleted");
+      return null;
+    }
 
     // Lazily provision the user's organizations (default project columns +
     // settings) on first access. Organization creation events are delivered

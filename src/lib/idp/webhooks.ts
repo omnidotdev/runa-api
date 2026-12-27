@@ -8,15 +8,14 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { eq } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 
 import { invalidatePermissionCache } from "lib/authz";
 import { IDP_WEBHOOK_SECRET } from "lib/config/env.config";
 import { dbPool } from "lib/db/db";
-import { users } from "lib/db/schema";
 import { checkOrganizationLimit } from "lib/entitlements";
 import { FEATURE_KEYS } from "lib/graphql/plugins/authorization/constants";
+import { deleteAccountUser } from "lib/idp/deleteAccountUser";
 import { deleteWorkspace } from "lib/idp/deleteWorkspace";
 import { errorSummary } from "lib/idp/errorSummary";
 import fetchMemberCounts from "lib/idp/memberCounts";
@@ -402,8 +401,8 @@ async function handleMemberRoleChanged(
 
 /**
  * Handle user deleted event.
- * Revokes every API token the user created, then deletes the local user
- * record (cascades to user preferences).
+ * Revokes every API token the user created, then records the account as
+ * deleted and deletes the local user record (cascades to user preferences).
  * This is a hard delete since the user has been removed from the IDP.
  */
 async function handleUserDeleted(payload: UserDeletedPayload): Promise<void> {
@@ -419,22 +418,16 @@ async function handleUserDeleted(payload: UserDeletedPayload): Promise<void> {
       console.log(`Revoked ${revoked} API token(s) created by ${userId}`);
     }
 
-    // Delete the user record (cascades to user_preferences via FK)
-    const result = await dbPool
-      .delete(users)
-      .where(eq(users.identityProviderId, userId))
-      .returning({ id: users.id });
+    // Records the account as deleted, so nothing creates its user again, and
+    // deletes the user record in the same transaction
+    const deletedUserId = await deleteAccountUser(dbPool, userId);
 
-    if (result.length > 0) {
+    if (deletedUserId) {
       // biome-ignore lint/suspicious/noConsole: webhook logging
-      console.log(
-        `Deleted user ${result[0].id} (IDP user ${userId} was deleted)`,
-      );
+      console.log(`Deleted user ${deletedUserId} (its account was deleted)`);
     } else {
       // biome-ignore lint/suspicious/noConsole: webhook logging
-      console.log(
-        `No local user found for IDP user ${userId} (may not exist in this app)`,
-      );
+      console.log("No local user for a deleted account, recorded the deletion");
     }
   } catch (err) {
     console.error(

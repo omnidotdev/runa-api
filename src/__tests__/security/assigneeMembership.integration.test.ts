@@ -7,7 +7,8 @@
 
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 
-import { inArray } from "drizzle-orm";
+import { deletedIdentityHash } from "@omnidotdev/providers/deleted-identity";
+import { eq, inArray } from "drizzle-orm";
 import { execute } from "grafast";
 import { parse, validate } from "graphql";
 
@@ -33,8 +34,15 @@ mock.module("lib/authz", () => ({
 
 const { schema } = await import("generated/graphql/schema.executable");
 const { dbPool } = await import("lib/db/db");
-const { assignees, columns, projectColumns, projects, tasks, users } =
-  await import("lib/db/schema");
+const {
+  assignees,
+  columns,
+  deletedIdentityTable,
+  projectColumns,
+  projects,
+  tasks,
+  users,
+} = await import("lib/db/schema");
 const { default: createGraphqlContext } = await import(
   "lib/graphql/createGraphqlContext"
 );
@@ -170,6 +178,36 @@ describe("createAssignee", () => {
       where: (table, { eq }) => eq(table.identityProviderId, stranger),
     });
     expect(provisioned).toBeUndefined();
+  });
+
+  test("provisions a member who never signed in, unless deleted", async () => {
+    const { deleteAccountUser } = await import("lib/idp/deleteAccountUser");
+    const newcomer = crypto.randomUUID();
+    const deleted = crypto.randomUUID();
+    // Membership can outlive the account for a moment
+    members.add(newcomer);
+    members.add(deleted);
+    await deleteAccountUser(dbPool, deleted);
+
+    const assigned = await assign(await seedTask(), newcomer);
+    const refusedTaskId = await seedTask();
+    const refused = await assign(refusedTaskId, deleted);
+
+    const rows = await dbPool
+      .select({ identityProviderId: users.identityProviderId })
+      .from(users)
+      .where(inArray(users.identityProviderId, [newcomer, deleted]));
+    await dbPool.delete(users).where(eq(users.identityProviderId, newcomer));
+    await dbPool
+      .delete(deletedIdentityTable)
+      .where(
+        eq(deletedIdentityTable.identityHash, deletedIdentityHash(deleted)),
+      );
+
+    expect(assigned.errors).toBeUndefined();
+    expect(refused.errors?.[0]?.message).toBe("User not found");
+    expect(await assigneeIds(refusedTaskId)).toHaveLength(0);
+    expect(rows).toEqual([{ identityProviderId: newcomer }]);
   });
 
   test("assigns a member of the workspace", async () => {

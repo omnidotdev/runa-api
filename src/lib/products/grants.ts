@@ -10,6 +10,7 @@
  * member of the workspace)
  */
 
+import { upsertActiveUser } from "@omnidotdev/providers/deleted-identity";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import { generateKeyBetween } from "fractional-indexing";
 
@@ -87,21 +88,26 @@ class IdempotencyKeyTaken extends Error {}
 export const createProductGrantService = (deps: ProductGrantDeps) => {
   const { db } = deps;
 
-  /** The product's service user row, created on first use (by Gatekeeper sub) */
-  const ensureServiceUser = async (
+  /**
+   * The product's service user row, created on first use (by Gatekeeper sub).
+   * Null when its Gatekeeper account was deleted
+   */
+  const ensureServiceUser = (
     product: FirstPartyProduct,
-  ): Promise<SelectUser> => {
+  ): Promise<SelectUser | null> => {
     const { identityProviderId, name, email } = product.serviceUser;
-    const [user] = await db
-      .insert(users)
-      .values({ identityProviderId, name, email })
-      .onConflictDoUpdate({
-        target: users.identityProviderId,
-        set: { name, email, updatedAt: new Date().toISOString() },
-      })
-      .returning();
-    if (!user) throw new Error("service user upsert returned no row");
-    return user;
+    return upsertActiveUser(db, identityProviderId, async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({ identityProviderId, name, email })
+        .onConflictDoUpdate({
+          target: users.identityProviderId,
+          set: { name, email, updatedAt: new Date().toISOString() },
+        })
+        .returning();
+      if (!user) throw new Error("service user upsert returned no row");
+      return user;
+    });
   };
 
   const findGrant = async (product: FirstPartyProduct, grantId: string) => {
@@ -326,6 +332,7 @@ export const createProductGrantService = (deps: ProductGrantDeps) => {
       }
 
       const author = await ensureServiceUser(input.product);
+      if (!author) return fail("forbidden");
 
       const [last] = await db
         .select({ columnIndex: tasks.columnIndex })
